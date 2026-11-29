@@ -212,30 +212,47 @@
     return FPAN.html({ orders, ddts, open, late, shipSt, shortOf, shipped, pzName, pzOfD, tkIdx, ordOf, ddtsOf, nextDel, dueOf, etaOf, checksO, checksD, stepper, PZ_LIST, esc, num, eur, dt, today });
   }
   // barra del filtro attivo: si vede sempre quando l'elenco non è completo
-  const fbar = (n, tot, what) => { const f = [V.fpz && `piazzale <b>${esc(V.fpz)}</b>`, V.q && `ricerca «<b>${esc(V.q)}</b>»`].filter(Boolean); if (!f.length || n === tot) return ''; return `<div class="fbar"><span>Stai vedendo <b>${num(n)}</b> ${n === 1 && what === 'ordini' ? 'ordine' : what} su ${num(tot)} · ${f.join(' · ')}</span><button type="button" class="btn sm" data-clearf>Mostra tutti</button></div>`; };
+  const fbar = (n, tot, what) => { const f = [V.fpz && V.fpz !== '*' && `piazzale <b>${esc(V.fpz)}</b>`, V.q && `ricerca «<b>${esc(V.q)}</b>»`].filter(Boolean); if (!f.length || n === tot) return ''; return `<div class="fbar"><span>Stai vedendo <b>${num(n)}</b> ${n === 1 && what === 'ordini' ? 'ordine' : what} su ${num(tot)} · ${f.join(' · ')}</span><button type="button" class="btn sm" data-clearf>Mostra tutti</button></div>`; };
   function pzChips(names) {
     return names.length > 1 ? `<div class="chips">${[['', 'Tutti i piazzali'], ...names.sort((a, b) => a.localeCompare(b, 'it')).map(n => [n, n])].map(([k, l]) => `<button type="button" class="chip-f${V.fpz === k ? ' on' : ''}" data-fpz="${esc(k)}">${esc(l)}</button>`).join('')}</div>` : '';
   }
+  // scelta del piazzale (primo livello di «Ordini» e «DDT»)
+  function pzPicker(kind) {
+    const O = orders(), D = ddts(), names = [...new Set([...Object.values(PZ_LIST), ...O.map(pzName), ...D.map(pzOfD)])].filter(n => n && n !== '—');
+    const info = names.map(n => {
+      const o = O.filter(x => pzName(x) === n), d = D.filter(x => pzOfD(x) === n), op = o.filter(open), lt = o.filter(late), vi = d.filter(x => tkIdx(x) < 4 && x.track);
+      const last = (kind === 'ord' ? o : d).map(x => x.data).sort().pop() || '';
+      return { n, o, d, op, lt, vi, last, tot: kind === 'ord' ? o.length : d.length };
+    }).sort((a, b) => (b.tot > 0) - (a.tot > 0) || b.lt.length - a.lt.length || b.op.length - a.op.length || a.n.localeCompare(b.n, 'it'));
+    const T = kind === 'ord' ? O.length : D.length;
+    const card = (x, i) => { const st = !x.tot ? 'none' : kind === 'ord' ? (x.lt.length ? 'bad' : x.op.some(o => o.stato === 'spedito') ? 'go' : x.op.length ? 'open' : 'ok') : (x.d.some(z => tkProb(z)) ? 'bad' : x.vi.length ? 'go' : x.d.some(z => !z.track) ? 'open' : 'ok');
+      const big = kind === 'ord' ? x.o.length : x.d.length, lab = kind === 'ord' ? (big === 1 ? 'ordine' : 'ordini') : 'DDT', nt = x.d.filter(z => !z.track).length;
+      const sub = kind === 'ord' ? [x.op.length ? plur(x.op.length, 'aperto', 'aperti') : '', x.lt.length ? `${num(x.lt.length)} in ritardo` : ''] : [x.vi.length ? `${num(x.vi.length)} in viaggio` : '', nt ? `${num(nt)} senza tracciamento` : ''];
+      return `<button type="button" class="pzc ${st}" data-fpz="${esc(x.n)}" style="--i:${i}" ${x.tot ? '' : 'disabled'}><span class="pzc-h"><i></i><b>${esc(x.n)}</b></span><span class="pzc-n"><b>${num(big)}</b> ${lab}</span><span class="pzc-s">${sub.filter(Boolean).map(esc).join(' · ') || (x.tot ? 'tutto in ordine' : 'nessun documento')}</span>${x.last ? `<span class="pzc-d">ultimo del ${esc(dt(x.last))}</span>` : ''}<span class="pzc-go" aria-hidden="true">›</span></button>`; };
+    return `<div class="card"><div class="card-h"><h3>${kind === 'ord' ? 'Ordini' : 'DDT'} · scegli il piazzale</h3><span class="muted small">${kind === 'ord' ? plur(T, 'ordine', 'ordini') : plur(T, 'DDT', 'DDT')} in totale</span></div>
+      <div class="pzg">${info.map(card).join('')}<button type="button" class="pzc all" data-fpz="*" style="--i:${info.length}"><span class="pzc-h"><i></i><b>Tutti i piazzali</b></span><span class="pzc-n"><b>${num(T)}</b> ${kind === 'ord' ? 'ordini' : 'DDT'}</span><span class="pzc-s">elenco completo</span><span class="pzc-go" aria-hidden="true">›</span></button></div></div>`;
+  }
+  const crumbs = parts => `<nav class="crumbs" aria-label="Percorso">${parts.map((p, i) => i < parts.length - 1 ? `<button type="button" ${p[1]}>${esc(p[0])}</button><i>›</i>` : `<b>${esc(p[0])}</b>`).join('')}</nav>`;
   function ordersView() {
+    if (!V.fpz && !V.q && !V.fst) return pzPicker('ord');
     const O = orders();
     const is = (o, k) => k === 'aperti' ? open(o) : k === 'confermato' ? o.stato === 'confermato' : k === 'spedito' ? o.stato === 'spedito' : k === 'parte' ? open(o) && shipSt(o) === 'parte' : k === 'ritardo' ? late(o) : k === 'consegnato' ? o.stato === 'consegnato' : k === 'annullato' ? o.stato === 'annullato' : true;
-    const R = O.filter(o => (!V.q || match(hayO(o), V.q)) && (!V.fpz || pzName(o) === V.fpz) && (!V.fst || is(o, V.fst)));
+    const R = O.filter(o => (!V.q || match(hayO(o), V.q)) && (!V.fpz || V.fpz === '*' || pzName(o) === V.fpz) && (!V.fst || is(o, V.fst)));
     const F = [['', 'Tutti'], ['aperti', 'Aperti'], ['confermato', 'Confermati'], ['spedito', 'In consegna'], ['parte', 'Spediti in parte'], ['ritardo', 'In ritardo'], ['consegnato', 'Consegnati'], ['annullato', 'Annullati']];
-    return `<div class="card"><div class="card-h"><h3>Ordini</h3><span class="muted small">${plur(R.length, 'ordine', 'ordini')}${R.length !== O.length ? ' su ' + num(O.length) : ''}</span></div>
-      <div class="chips">${F.map(([k, l]) => { const n = O.filter(o => is(o, k)).length; return !k || n ? `<button type="button" class="chip-f${V.fst === k ? ' on' : ''}" data-fst="${k}">${l}<em>${num(n)}</em></button>` : ''; }).join('')}</div>
-      ${pzChips([...new Set(O.map(pzName))])}
-      ${fbar(R.length, O.length, 'ordini')}<div class="ol">${R.slice(0, V.lim).map(rowO).join('') || `<div class="empty">${O.length ? 'Nessun ordine con questi filtri' : 'Nessuna conferma d\'ordine caricata'}</div>`}</div>
+    return `${crumbs([['Ordini', 'data-pzback'], [V.fpz && V.fpz !== '*' ? V.fpz : 'Tutti i piazzali', '']])}<div class="card"><div class="card-h"><h3>${V.fpz && V.fpz !== '*' ? 'Ordini · ' + esc(V.fpz) : 'Tutti gli ordini'}</h3><span class="muted small">${plur(R.length, 'ordine', 'ordini')}</span></div>
+      <div class="chips">${F.map(([k, l]) => { const n = O.filter(o => (!V.fpz || V.fpz === '*' || pzName(o) === V.fpz) && is(o, k)).length; return !k || n ? `<button type="button" class="chip-f${V.fst === k ? ' on' : ''}" data-fst="${k}">${l}<em>${num(n)}</em></button>` : ''; }).join('')}</div>
+      ${V.q ? fbar(R.length, O.length, 'ordini') : ''}<div class="ol">${R.slice(0, V.lim).map(rowO).join('') || `<div class="empty">${O.length ? 'Nessun ordine con questi filtri' : 'Nessuna conferma d\'ordine caricata'}</div>`}</div>
       ${R.length > V.lim ? '<div style="text-align:center;margin-top:12px"><button type="button" class="btn sm" data-more>Mostra altri</button></div>' : ''}</div>`;
   }
   function ddtView() {
+    if (!V.fpz && !V.q && !V.fst) return pzPicker('ddt');
     const D = ddts();
     const is = (d, k) => k === 'viaggio' ? tkIdx(d) < 4 : k === 'arrivati' ? tkIdx(d) === 4 : k === 'problema' ? !!tkProb(d) : k === 'senza' ? !ordOf(d) : k === 'notrk' ? !d.track : k === 'trk' ? !!d.track : true;
-    const R = D.filter(d => (!V.q || match(hayD(d), V.q)) && (!V.fpz || pzOfD(d) === V.fpz) && (!V.fst || is(d, V.fst)));
+    const R = D.filter(d => (!V.q || match(hayD(d), V.q)) && (!V.fpz || V.fpz === '*' || pzOfD(d) === V.fpz) && (!V.fst || is(d, V.fst)));
     const F = [['', 'Tutti'], ['viaggio', 'In viaggio'], ['arrivati', 'Consegnati'], ['problema', 'Con problemi'], ['senza', 'Senza conferma'], ['notrk', 'Senza tracciamento'], ['trk', 'Con tracciamento']];
-    return `<div class="card"><div class="card-h"><h3>DDT</h3><span class="muted small">${plur(R.length, 'DDT', 'DDT')}${R.length !== D.length ? ' su ' + num(D.length) : ''}</span></div>
-      <div class="chips">${F.map(([k, l]) => { const n = D.filter(d => is(d, k)).length; return !k || n ? `<button type="button" class="chip-f${V.fst === k ? ' on' : ''}" data-fst="${k}">${l}<em>${num(n)}</em></button>` : ''; }).join('')}</div>
-      ${pzChips([...new Set(D.map(pzOfD))])}
-      ${fbar(R.length, D.length, 'DDT')}<div class="ol">${R.slice(0, V.lim).map(rowD).join('') || `<div class="empty">${D.length ? 'Nessun DDT con questi filtri' : 'Nessun DDT caricato'}</div>`}</div>
+    return `${crumbs([['DDT', 'data-pzback'], [V.fpz && V.fpz !== '*' ? V.fpz : 'Tutti i piazzali', '']])}<div class="card"><div class="card-h"><h3>${V.fpz && V.fpz !== '*' ? 'DDT · ' + esc(V.fpz) : 'Tutti i DDT'}</h3><span class="muted small">${plur(R.length, 'DDT', 'DDT')}</span></div>
+      <div class="chips">${F.map(([k, l]) => { const n = D.filter(d => (!V.fpz || V.fpz === '*' || pzOfD(d) === V.fpz) && is(d, k)).length; return !k || n ? `<button type="button" class="chip-f${V.fst === k ? ' on' : ''}" data-fst="${k}">${l}<em>${num(n)}</em></button>` : ''; }).join('')}</div>
+      ${V.q ? fbar(R.length, D.length, 'DDT') : ''}<div class="ol">${R.slice(0, V.lim).map(rowD).join('') || `<div class="empty">${D.length ? 'Nessun DDT con questi filtri' : 'Nessun DDT caricato'}</div>`}</div>
       ${R.length > V.lim ? '<div style="text-align:center;margin-top:12px"><button type="button" class="btn sm" data-more>Mostra altri</button></div>' : ''}</div>`;
   }
 
@@ -243,13 +260,13 @@
     const L = ddtsOf(o), sh = shipped(o), st = shipSt(o), C = checksO(o);
     const names = [...new Set([...orders().map(pzName), ...Object.values(PZ_LIST)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it'));
     const kv = [['Destinatario', o.dest.rs], ['Indirizzo', [o.dest.via, [o.dest.cap, o.dest.citta, o.dest.prov].filter(Boolean).join(' ')].filter(Boolean).join(' · ')], ['Pagamento', o.pagamento], ['Corriere previsto', carrier(o.corriere)], ['Porto / resa', o.porto], ['Peso', o.peso ? num(o.peso, 3) + ' kg' : ''], ['Consegna prevista', dt(nextDel(o))], ['Magazzino Fischer', o.magForn], ['N. cliente', o.cliente]].filter(([, v]) => v);
-    return `<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${stChip(o)}${shipChip(o)}<span class="sp"></span>${o.pdf ? `<a class="btn sm" href="${esc(o.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(o.id)}">Elimina</button></div>
+    return `${crumbs([['Ordini', 'data-pzback'], [pzName(o), `data-fpz="${esc(pzName(o))}"`], ['Ordine ' + o.num, '']])}<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${stChip(o)}${shipChip(o)}<span class="sp"></span>${o.pdf ? `<a class="btn sm" href="${esc(o.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(o.id)}">Elimina</button></div>
       <div class="card"><div class="card-h"><h3>Ordine ${esc(o.num)} · ${esc(pzName(o))}</h3><span class="muted small">conferma del ${esc(dt(o.data))}</span></div>
         <div class="kv">${kv.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
         <div class="acts"><label class="fld"><small>Piazzale</small><select data-pzsel="${esc(o.id)}">${names.map(n => `<option${pzName(o) === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
           <div class="fld"><small>Stato</small><div class="seg">${Object.keys(ST).map(k => `<button type="button" data-st="${k}" class="${o.stato === k ? 'on' : ''}">${ST[k]}</button>`).join('')}</div></div></div></div>
       <div class="card"><div class="card-h"><h3>Spedizioni</h3><span class="muted small">${L.length ? `${plur(L.length, 'DDT', 'DDT')} · ${st === 'tutto' ? 'spedito tutto' : 'spedito in parte'}` : 'nessun DDT caricato'}</span></div>
-        ${L.length ? L.map(d => `<div class="tkw">${trkPanel('d', d, { compact: true })}<div style="text-align:right;margin:-4px 0 12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm primary" data-mail="${esc(d.id)}">✉ Mail al piazzale</button><button type="button" class="btn sm" data-open="${esc(d.id)}">Aggiorna spedizione e dettagli del DDT ›</button></div></div>`).join('') : `<div class="muted small" style="margin:0 0 10px">Nessun DDT ancora: quando arriva caricalo con «+ Carica PDF» e si collega da solo tramite il numero d'ordine ${esc(o.num)}. Se hai già il link del corriere, incollalo qui.</div>${trkPanel('o', o)}`}
+        ${L.length ? `<div class="ol">${L.map(rowD).join('')}</div><p class="muted small" style="margin:8px 2px 14px">Apri un DDT per vedere tracciamento e dettagli e per preparare la mail al piazzale.</p>` : `<div class="muted small" style="margin:0 0 10px">Nessun DDT ancora: quando arriva caricalo con «+ Carica PDF» e si collega da solo tramite il numero d'ordine ${esc(o.num)}. Se hai già il link del corriere, incollalo qui.</div>${trkPanel('o', o)}`}
         <div class="mx-wrap"><table class="mx"><thead><tr><th class="l">Codice</th><th class="l">Descrizione</th><th>Confermato</th><th>Spedito</th><th>Da spedire</th></tr></thead><tbody>${o.righe.map(x => { const q = sh.get(x.cod) || 0, r = x.q - q; return `<tr><td class="l">${esc(x.cod)}</td><td class="l">${esc(x.desc)}</td><td>${num(x.q)} ${esc(x.um)}</td><td><b>${num(q)}</b></td><td>${r > 0 ? `<span class="chip soon">${num(r)}</span>` : r < 0 ? `<span class="chip late">+${num(-r)}</span>` : '<span class="chip ok">0</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
       <div class="card"><div class="card-h"><h3>Articoli e prezzi</h3><span class="muted small">IVA esclusa</span></div><div class="mx-wrap"><table class="mx"><thead><tr><th class="l">Codice</th><th class="l">Descrizione</th><th>Quantità</th><th>Prezzo</th><th>Sconto</th><th>Importo</th><th>Consegna prevista</th></tr></thead><tbody>
         ${o.righe.map(x => `<tr><td class="l">${esc(x.cod)}</td><td class="l">${esc(x.desc)}${x.ean ? `<small>EAN ${esc(x.ean)}</small>` : ''}</td><td>${num(x.q)} ${esc(x.um)}</td><td>${eur(x.prezzo)}<small>per ${num(x.per || 1)} ${esc(x.umPrezzo || x.um)}</small></td><td>${x.scontoTxt ? esc(x.scontoTxt) : x.sconto ? num(x.sconto, 2) + '%' : '—'}</td><td><b>${eur(x.importo)}</b></td><td>${x.consegna ? esc(dt(x.consegna)) : '—'}</td></tr>`).join('')}</tbody></table></div>
@@ -263,7 +280,7 @@
   function ddtDetail(d) {
     const o = ordOf(d), C = checksD(d), oq = new Map(o ? o.righe.map(x => [x.cod, x.q]) : []);
     const kv = [['Destinatario', d.dest.rs], ['Indirizzo', [d.dest.via, [d.dest.cap, d.dest.citta, d.dest.prov].filter(Boolean).join(' ')].filter(Boolean).join(' · ')], ['Corriere', carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Peso', d.peso ? num(d.peso, 3) + ' kg' : ''], ['N. consegna Fischer', d.consegna], ['Porto / resa', d.porto], ['Causale', d.causale], ['Magazzino Fischer', d.magForn], ['N. cliente', d.cliente]].filter(([, v]) => v);
-    return `<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${o ? '' : '<span class="chip late">Conferma non caricata</span>'}<span class="chip ${d.track ? 'blue' : ''}">${d.track ? 'Con tracciamento' : 'Senza tracciamento'}</span><span class="sp"></span>${d.mail ? `<span class="chip ok" title="Ultima mail preparata">Mail il ${esc(dt(d.mail))}</span>` : ''}<button type="button" class="btn sm primary" data-mail="${esc(d.id)}">✉ Mail al piazzale</button>${d.pdf ? `<a class="btn sm" href="${esc(d.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(d.id)}">Elimina</button></div>
+    return `${crumbs([['DDT', 'data-pzback'], [pzOfD(d), `data-fpz="${esc(pzOfD(d))}"`], ['DDT ' + d.num, '']])}<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${o ? '' : '<span class="chip late">Conferma non caricata</span>'}<span class="chip ${d.track ? 'blue' : ''}">${d.track ? 'Con tracciamento' : 'Senza tracciamento'}</span><span class="sp"></span>${d.mail ? `<span class="chip ok" title="Ultima mail preparata">Mail il ${esc(dt(d.mail))}</span>` : ''}<button type="button" class="btn sm primary" data-mail="${esc(d.id)}">✉ Mail al piazzale</button>${d.pdf ? `<a class="btn sm" href="${esc(d.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(d.id)}">Elimina</button></div>
       <div class="card"><div class="card-h"><h3>DDT ${esc(d.num)} · ${esc(pzOfD(d))}</h3><span class="muted small">del ${esc(dt(d.data))}</span></div>
         <div class="kv">${kv.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
         <div class="acts"><div class="fld"><small>Conferma d'ordine</small>${o ? `<button type="button" class="chip-f" data-open="${esc(o.id)}">Ordine ${esc(o.num)} del ${esc(dt(o.data))} ›</button>` : `<b>${d.ord ? 'ordine ' + esc(d.ord) + ' non ancora caricato' : 'non indicata'}</b>`}</div>
@@ -355,18 +372,21 @@
     const doc = V.open && DOCS.get(V.open);
     const body = doc ? (doc.tipo === 'ordine' ? orderDetail(doc) : ddtDetail(doc)) : V.tab === 'ord' ? ordersView() : V.tab === 'ddt' ? ddtView() : overview();
     const q = $('#q'); if (q && document.activeElement !== q && q.value !== V.q) q.value = V.q;
-    const app = $('#app'), key = (doc ? doc.id : V.tab);
+    const app = $('#app'), key = (doc ? 'doc:' + doc.id : V.tab + '|' + (V.tab === 'pan' ? '' : V.fpz || (V.fst || V.q ? '*' : '')));
     const changed = app.dataset.k !== key;
     const html = `${pageHead(doc)}${body}`;
     // stessi dati, stessa pagina (es. aggiornamento in sottofondo): nessun ridisegno, nessuno scatto
     if (!changed && app.__h === html) return;
     const paint = () => {
+      const prev = app.dataset.k; if (changed && prev) (V.scr || (V.scr = {}))[prev] = scrollY;
       app.classList.toggle('settled', !changed); app.dataset.k = key; app.__h = html;
       app.innerHTML = html;
+      // tornando indietro si ritrova il punto dell'elenco dove si era; andando avanti si parte dall'alto
+      if (changed && prev) window.scrollTo(0, document.documentElement.dataset.vt === 'back' && V.scr ? (V.scr[key] || 0) : 0);
       app.querySelectorAll('.ol > .or').forEach((r, i) => r.style.setProperty('--n', i));
     };
     if (changed && app.dataset.k && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const rank = k => k === 'pan' ? 0 : k === 'ord' ? 1 : k === 'ddt' ? 2 : 3;
+      const rank = k => /^doc:/.test(k) ? 30 : /^pan/.test(k) ? 0 : (/^ord/.test(k) ? 1 : 2) + (/\|.+/.test(k) ? 10 : 0);
       document.documentElement.dataset.vt = rank(key) >= rank(app.dataset.k) ? 'fwd' : 'back';
       // ingresso della nuova pagina con un'animazione propria (le «view transition» del browser su alcuni PC fanno un lampo nero)
       paint(); after(); app.classList.remove('pg-in', 'pg-back'); void app.offsetWidth; app.classList.add('pg-in'); if (document.documentElement.dataset.vt === 'back') app.classList.add('pg-back');
@@ -538,7 +558,7 @@
     if (b('#up') || b('[data-up]')) return $('#file').click();
     if (b('#mode')) return setup();
     if ((x = b('[data-tab]'))) { V.anim = x.dataset.tab === 'pan' && (V.tab !== 'pan' || !!V.open) && (V.seen ? 'lite' : true); V.tab = x.dataset.tab; V.open = ''; V.fst = ''; V.fpz = ''; if (V.q) { V.q = ''; const q = $('#q'); if (q) q.value = ''; } V.lim = 50; return render(); }
-    if ((x = b('[data-go]'))) { const [t, f] = x.dataset.go.split(':'); V.tab = t; V.fst = f; V.fpz = ''; V.open = ''; V.q = ''; return render(); }
+    if ((x = b('[data-go]'))) { const [t, f] = x.dataset.go.split(':'); V.tab = t; V.fst = f; V.fpz = '*'; V.open = ''; V.q = ''; return render(); }
     if ((x = b('[data-mpz]'))) { V.tab = 'ord'; V.fpz = x.dataset.mpz; V.fst = ''; V.open = ''; return render(); }
     if ((x = b('[data-pz]'))) { V.tab = 'ord'; V.fpz = x.dataset.pz; V.fst = 'aperti'; V.open = ''; return render(); }
     if ((x = b('[data-open]'))) { V.open = x.dataset.open; window.scrollTo(0, 0); return render(); }
@@ -546,7 +566,8 @@
     if (b('[data-mset]') && !b('.dlg')) { if (window.FMAIL) FMAIL.settings(); return; }
     if (b('[data-back]')) { V.anim = V.tab === 'pan' && 'lite'; V.open = ''; return render(); }
     if ((x = b('[data-fst]'))) { V.fst = x.dataset.fst; V.lim = 50; return render(); }
-    if ((x = b('[data-fpz]'))) { V.fpz = x.dataset.fpz; V.lim = 50; return render(); }
+    if ((x = b('[data-fpz]'))) { V.fpz = x.dataset.fpz; V.fst = ''; V.open = ''; V.lim = 50; return render(); }
+    if (b('[data-pzback]')) { V.fpz = ''; V.fst = ''; V.open = ''; V.q = ''; const q = $('#q'); if (q) q.value = ''; V.lim = 50; document.documentElement.dataset.vt = 'back'; return render(); }
     if (b('[data-clearf]')) { V.fst = ''; V.fpz = ''; V.q = ''; const q = $('#q'); if (q) q.value = ''; V.lim = 50; return render(); }
     if (b('[data-more]')) { V.lim += 100; return render(); }
     if ((x = b('[data-st]'))) {
