@@ -102,10 +102,10 @@
     const goPts = pts.filter(q => q.p.v), waitPts = pts.filter(q => !q.p.v && q.p.a);
     let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
     REG.forEach(r => { const a = r.d.match(/-?\d+(?:\.\d+)?/g) || []; for (let i = 0; i + 1 < a.length; i += 2) { const x = +a[i], y = +a[i + 1]; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); } });
-    const PADM = 10, VX = mnx - PADM, VY = mny - PADM, VW = mxx - mnx + 2 * PADM, VH = mxy - mny + 2 * PADM, U = VW / 300;
+    const PADM = 4, VX = mnx - PADM, VY = mny - PADM, VW = mxx - mnx + 2 * PADM, VH = mxy - mny + 2 * PADM, U = VW / 300;
     const [ox, oy] = proj(ORIGIN);
     const maxPz = Math.max(1, ...pts.map(q => q.p.pzA));
-    const R = q => q.p.a || q.p.v ? (3.6 + 3.6 * Math.sqrt(q.p.pzA / maxPz)) * U : q.p.tot ? 2.6 * U : 1.9 * U;
+    const R = q => q.p.a || q.p.v ? (4.6 + 4 * Math.sqrt(q.p.pzA / maxPz)) * U : q.p.tot ? 3.2 * U : 2.4 * U;
     const curve = (x, y) => { const dx = x - ox, dy = y - oy, L = Math.hypot(dx, dy) || 1, k = Math.min(.32, .1 + L / VW * .35) * L, sg = dx < 0 ? -1 : 1; return `M${f1(ox)} ${f1(oy)}Q${f1(ox + dx / 2 + dy / L * k * sg)} ${f1(oy + dy / 2 - dx / L * k * sg)} ${f1(x)} ${f1(y)}`; };
     const land = REG.map(r => r.d).join('');
     const near = pts.slice().sort((a, b) => Math.hypot(a.x - ox, a.y - oy) - Math.hypot(b.x - ox, b.y - oy)), dIdx = new Map(near.map((q, i) => [q.p.n, i]));
@@ -120,9 +120,21 @@
       <defs><radialGradient id="it2pg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#5b8ad8"/><stop offset="1" stop-color="#23479a"/></radialGradient>
         <radialGradient id="it2pgg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#b9c7e2"/><stop offset="1" stop-color="#8195bd"/></radialGradient>
         ${pts.filter(q => q.p.tot || q.p.a).map((q, i) => `<linearGradient id="it2ag${i}" gradientUnits="userSpaceOnUse" x1="${f1(ox)}" y1="${f1(oy)}" x2="${f1(q.x)}" y2="${f1(q.y)}"><stop offset="0" stop-color="${q.p.lt ? '#e0483c' : '#2f5aa8'}" stop-opacity=".9"/><stop offset=".55" stop-color="${q.p.lt ? '#e0483c' : '#3a62b0'}" stop-opacity=".55"/><stop offset="1" stop-color="${q.p.lt ? '#e0483c' : '#2f5aa8'}" stop-opacity=".85"/></linearGradient>`).join('')}</defs>
-      <g class="it2-arcs">${pts.filter(q => q.p.tot || q.p.a).map((q, i) => `<path class="it2-arc ${q.st}" data-pz="${esc(q.p.n)}" d="${curve(q.x, q.y)}" pathLength="1" style="stroke:url(#it2ag${i});--d:${f2(del(q))}s;stroke-width:${f2((q.p.a ? .55 + 1.5 * Math.sqrt(q.p.pzA / maxPz) : .45) * U)}"/>`).join('')}</g>
+      <g class="it2-arcs">${pts.filter(q => q.p.tot || q.p.a).map((q, i) => `<path class="it2-arc ${q.st}" data-pz="${esc(q.p.n)}" d="${curve(q.x, q.y)}" pathLength="1" style="stroke:url(#it2ag${i});--d:${f2(del(q))}s;stroke-width:${f2((q.p.a ? .9 + 2 * Math.sqrt(q.p.pzA / maxPz) : .6) * U)}"/>`).join('')}</g>
       <g class="it2-flow">${goPts.map((q, i) => `<circle class="it2-fl${q.p.lt ? ' bad' : ''}" r="${f2(1.5 * U)}"><animateMotion dur="${(2.4 + i * .3).toFixed(2)}s" begin="${(2 + i * .35).toFixed(2)}s" repeatCount="indefinite" path="${curve(q.x, q.y).replace(/^M/, 'M')}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"/></circle>`).join('')}</g>
       <g class="it2-pins">${pts.slice().sort((a, b) => R(a) - R(b)).map(q => { const r = R(q); return `<g class="it2-pin ${q.st}${q.no ? '' : ' none'}" data-mpz="${esc(q.p.n)}" transform="translate(${f1(q.x)} ${f1(q.y)})" tabindex="0" role="button" aria-label="${q.no ? q.no + '. ' : ''}${esc(q.p.n)}: ${stTxt(q)}"><g class="it2-pin-in" style="--d:${f2(del(q) + .55)}s"><circle class="it2-halo" r="${f2(r + 2.2 * U)}"/><circle class="it2-sh" cy="${f2(.7 * U)}" r="${f2(r + .9 * U)}"/><circle class="it2-dot" r="${f2(r)}" style="stroke-width:${f2(1.2 * U)}"/>${q.p.lt ? `<circle class="it2-late" cx="${f2(r * .72)}" cy="${f2(-r * .72)}" r="${f2(2 * U)}" style="stroke-width:${f2(.8 * U)}"/>` : ''}${q.no && r > 3 * U ? `<text class="it2-no" dy=".35em" style="font-size:${f2(Math.max(3.6 * U, r * 1.05))}px">${q.no}</text>` : ''}</g></g>`; }).join('')}</g>
+      <g class="it2-lbls">${(() => { const fsz = 6.2 * U, boxes = [], out = [];
+        boxes.push({ x: ox - 40 * U, y: oy - 9 * U, w: 40 * U, h: 18 * U });
+        pts.forEach(q => boxes.push({ x: q.x - R(q) - U, y: q.y - R(q) - U, w: 2 * R(q) + 2 * U, h: 2 * R(q) + 2 * U }));
+        const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+        pts.slice().sort((a, b) => (b.no ? 1 : 0) - (a.no ? 1 : 0) || R(b) - R(a)).forEach(q => {
+          const w = q.p.n.length * fsz * .56 + 2 * U, h = fsz * 1.25, r = R(q) + 2.4 * U;
+          const cand = [[q.x + r, q.y - h / 2, 'start'], [q.x - r - w, q.y - h / 2, 'end'], [q.x - w / 2, q.y - r - h, 'middle'], [q.x - w / 2, q.y + r, 'middle'], [q.x + r * .8, q.y - r - h * .6, 'start'], [q.x - r * .8 - w, q.y - r - h * .6, 'end'], [q.x + r * .8, q.y + r * .5, 'start'], [q.x - r * .8 - w, q.y + r * .5, 'end']];
+          let best = null; cand.forEach(([x, y, a], i) => { const b = { x, y, w, h }, o2 = x < VX || x + w > VX + VW || y < VY || y + h > VY + VH ? 1e6 : 0, c = boxes.reduce((t, o) => t + ov(b, o), 0) * 10 + o2 + i * .5; if (!best || c < best.c) best = { c, b, a }; });
+          if (best.c > 60 * U * U && !q.no) return; boxes.push(best.b);
+          const tx = best.a === 'start' ? best.b.x + U : best.a === 'end' ? best.b.x + w - U : best.b.x + w / 2;
+          out.push(`<text class="it2-lbl ${q.st}" data-mpz="${esc(q.p.n)}" x="${f1(tx)}" y="${f1(best.b.y + h * .78)}" text-anchor="${best.a}" style="font-size:${f2(fsz)}px;--d:${f2(del(q) + .8)}s">${esc(q.p.n)}</text>`); });
+        return out.join(''); })()}</g>
       <g class="it2-hq" transform="translate(${f1(ox)} ${f1(oy)})"><circle class="it2-hq-p" r="${f2(6 * U)}"/><circle class="it2-hq-p p2" r="${f2(6 * U)}"/><circle class="it2-hq-o" r="${f2(4.4 * U)}" style="stroke-width:${f2(2.2 * U)}"/><circle class="it2-hq-c" r="${f2(1.5 * U)}"/>
         <text class="it2-hq-t" x="${f2(-7.5 * U)}" y="${f2(1.2 * U)}" style="font-size:${f2(8.5 * U)}px">PADOVA</text><text class="it2-hq-s" x="${f2(-7.5 * U)}" y="${f2(8.6 * U)}" style="font-size:${f2(5.4 * U)}px">partenza</text></g>
     </svg>`;
@@ -280,7 +292,7 @@
       it2.addEventListener('pointerup', end); it2.addEventListener('pointercancel', end);
       it2.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
       // passando su un piazzale: la sua rotta in evidenza, le altre si attenuano
-      const focus = n => { svg.classList.toggle('focus', !!n); svg.querySelectorAll('.it2-arc, .it2-pin').forEach(x => x.classList.toggle('on', !!n && (x.dataset.pz || x.dataset.mpz) === n)); };
+      const focus = n => { svg.classList.toggle('focus', !!n); svg.querySelectorAll('.it2-arc, .it2-pin, .it2-lbl').forEach(x => x.classList.toggle('on', !!n && (x.dataset.pz || x.dataset.mpz) === n)); };
       svg.addEventListener('pointerover', e => { const g = e.target.closest('.it2-pin'); focus(g ? g.dataset.mpz : ''); });
       svg.addEventListener('pointerleave', () => focus(''));
       pan.querySelectorAll('.mr').forEach(m => { m.addEventListener('pointerenter', () => focus(m.dataset.pz)); m.addEventListener('pointerleave', () => focus('')); });

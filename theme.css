@@ -896,3 +896,8 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
   .mapw:has(.it2box) .mside .mrank { flex: 0 1 auto; align-content: start; }
   .mapw:has(.it2box) .mside .arr { flex: 1 1 auto; min-height: 0; overflow: auto; }
 }
+.it2-lbl { fill: #1b2740; font-family: Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: -.01em; paint-order: stroke; stroke: #fff; stroke-width: 2.6px; stroke-linejoin: round; cursor: pointer; transition: opacity .3s; }
+.it2-lbl.ok, .it2-lbl.idle { fill: #6b7a96; font-weight: 500; }
+.it2-lbl.bad { fill: #b8312a; }
+.it2-svg.focus .it2-lbl:not(.on) { opacity: .3; }
+.go .it2-lbl { animation: fadeIn .6s ease backwards; animation-delay: var(--d); }
