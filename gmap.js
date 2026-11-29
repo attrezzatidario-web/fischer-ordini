@@ -54,6 +54,7 @@
         },
       });
       live = map;
+      if ('ResizeObserver' in window) new ResizeObserver(() => { try { map.resize(); } catch { } }).observe(el);
       map.addControl(new ml.NavigationControl({ visualizePitch: true }), 'top-right');
       const target = () => { const c = map.cameraForBounds(B, { padding: pad(), bearing: -12 }); return c ? { center: c.center, zoom: Math.min(9, c.zoom - .35), bearing: -12, pitch: 48 } : null; };
       let failed = false; const giveUp = () => { if (failed || el.classList.contains('on')) return; failed = true; try { map.remove(); } catch { } if (live === map) live = null; };

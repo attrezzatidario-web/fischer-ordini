@@ -801,7 +801,7 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 @media (max-width: 560px) { .m3-lbl { font-size: 8px; gap: 3px; padding: 0 5px 0 4px; } .m3-lbl b { padding: 0 4px; } }
 
 /* ================= mappa reale (MapLibre + OpenFreeMap) ================= */
-.gmap { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; transition: opacity .9s ease; background: #eef2f3; }
+.gmap, .gmap.maplibregl-map { position: absolute !important; inset: 0; z-index: 1; opacity: 0; pointer-events: none; transition: opacity .9s ease; background: #eef2f3; }
 .gmap.on { opacity: 1; pointer-events: auto; }
 .m3.live > svg, .m3.live .m3-pins { visibility: hidden; transition: visibility 0s .9s; }
 .m3box.live .mstat, .m3box.live .mleg2, .m3box.live .mattr, .m3box.live .gm-fit { z-index: 3; }
