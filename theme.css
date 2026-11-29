@@ -799,3 +799,60 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 @media (max-width: 560px) { .m3box .mleg2 span:last-of-type::after { display: block; margin: 2px 0 0; } }
 .m3-lbl.cut { visibility: hidden; }
 @media (max-width: 560px) { .m3-lbl { font-size: 8px; gap: 3px; padding: 0 5px 0 4px; } .m3-lbl b { padding: 0 4px; } }
+
+/* ================= mappa reale (MapLibre + OpenFreeMap) ================= */
+.gmap { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; transition: opacity .9s ease; background: #eef2f3; }
+.gmap.on { opacity: 1; pointer-events: auto; }
+.m3.live > svg, .m3.live .m3-pins { visibility: hidden; transition: visibility 0s .9s; }
+.m3box.live .mstat, .m3box.live .mleg2, .m3box.live .mattr, .m3box.live .gm-fit { z-index: 3; }
+.m3box.live .mattr { display: none; }
+.m3box .mleg2 .lv { display: none; } .m3box.live .mleg2 .lv { display: inline-flex; }
+.m3box.live .mleg2 span:last-of-type::after { content: none; }
+.m3box .mleg2 i.tk { width: 12px; height: 12px; border-radius: 4px; background: #14917f; }
+.gm-fit { display: none; position: absolute; right: 12px; bottom: 14px; width: 34px; height: 34px; border: 0; border-radius: 10px; background: #fff; color: #17232a; cursor: pointer;
+  box-shadow: 0 6px 16px -8px rgba(20, 40, 50, .55), inset 0 0 0 1px rgba(20, 60, 70, .08); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+.gm-fit svg { width: 18px; height: 18px; } .gm-fit:hover { transform: scale(1.08); }
+.m3box.live .gm-fit { display: grid; place-items: center; }
+.gmap .maplibregl-ctrl-group { border-radius: 10px; box-shadow: 0 6px 16px -8px rgba(20, 40, 50, .55); overflow: hidden; }
+.gmap .maplibregl-ctrl-top-right { top: 6px; right: 6px; }
+.gmap .maplibregl-ctrl-attrib { font-size: 10px; }
+.gmap .maplibregl-cooperative-gesture-screen { font: 600 14px/1.4 Inter, system-ui, sans-serif; background: rgba(20, 30, 36, .55); }
+/* segnaposti */
+.gm-pin { --c: #9aa8ae; width: 0; height: 0; cursor: pointer; }
+.gm-pin.go { --c: #14917f; } .gm-pin.open { --c: #e3a032; } .gm-pin.bad { --c: #e0483c; } .gm-pin.ok { --c: #3fae6b; } .gm-pin.hq { --c: #e2231a; cursor: default; }
+.gm-dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(20, 40, 50, .4); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.gm-pin.idle .gm-dot { left: -5px; top: -5px; width: 10px; height: 10px; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(20, 40, 50, .3); }
+.gm-ring { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; animation: gmRip 2.6s cubic-bezier(.2, .7, .3, 1) infinite; will-change: transform, opacity; }
+.gm-ring.r2 { animation-delay: 1.3s; }
+@keyframes gmRip { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+.gm-hq-d { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; background: #e2231a; border: 3px solid #fff; transform: rotate(45deg); box-shadow: 0 4px 12px rgba(160, 20, 10, .45); }
+.gm-lbl { position: absolute; left: 14px; top: -13px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 999px; white-space: nowrap;
+  font: 600 12.5px/1 Inter, system-ui, sans-serif; letter-spacing: -.01em; color: #17232a; background: #fff;
+  box-shadow: 0 6px 16px -8px rgba(20, 40, 50, .6), inset 0 0 0 1px rgba(20, 60, 70, .07); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), opacity .25s; transform-origin: 0 50%; }
+.gm-lbl i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.gm-lbl b { font-size: 11px; font-weight: 700; color: #fff; background: var(--c); border-radius: 999px; padding: 3px 7px; }
+.gm-pin.idle .gm-lbl { color: #6a787e; font-weight: 500; background: rgba(255, 255, 255, .85); height: 22px; top: -11px; left: 10px; font-size: 11.5px; }
+.gm-pin.hq .gm-lbl { color: #fff; background: #1b1714; left: 16px; }
+.gm-lbl.cut { opacity: 0; transform: scale(.85); pointer-events: none; }
+.gm-pin:hover .gm-dot, .gm-pin.hl .gm-dot { transform: scale(1.3); }
+.gm-pin:hover .gm-lbl, .gm-pin.hl .gm-lbl { transform: scale(1.06); box-shadow: 0 10px 22px -10px rgba(20, 40, 50, .7), inset 0 0 0 1.5px var(--c); opacity: 1; }
+.gm-pin:hover, .gm-pin.hl { z-index: 5; }
+/* camion */
+.gm-truck { --c: #14917f; width: 0; height: 0; z-index: 4; } .gm-truck.bad { --c: #e0483c; }
+.gm-tk { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--c);
+  box-shadow: 0 0 0 3px #fff, 0 6px 16px -4px rgba(20, 40, 50, .55); animation: gmBob 2.4s ease-in-out infinite; }
+.gm-tk svg { width: 18px; height: 18px; }
+@keyframes gmBob { 50% { transform: translate3d(0, -3px, 0); } }
+.gm-tag { position: absolute; left: 50%; bottom: 22px; transform: translate3d(-50%, 6px, 0); opacity: 0; pointer-events: none; white-space: nowrap; padding: 7px 10px; border-radius: 10px;
+  font: 500 11.5px/1.35 Inter, system-ui, sans-serif; color: #e9eef0; background: #17232a; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .6); transition: opacity .2s, transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+.gm-tag b { display: block; color: #fff; font-weight: 700; }
+.gm-truck:hover .gm-tag { opacity: 1; transform: translate3d(-50%, 0, 0); }
+.gm-flow { width: 0; height: 0; pointer-events: none; z-index: 3; }
+.gm-flow i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #14917f, 0 0 14px 4px rgba(20, 145, 127, .55); }
+.gm-flow.bad i { box-shadow: 0 0 0 3px #e0483c, 0 0 14px 4px rgba(224, 72, 60, .55); }
+/* entrata dei segnaposti dopo il volo */
+.gmap .gm-pin, .gmap .gm-truck { opacity: 0; transition: opacity .5s ease calc(var(--k, 0) * 60ms); }
+.gmap.ready .gm-pin, .gmap.ready .gm-truck { opacity: 1; }
+.m-still .gm-ring, .m-still .gm-tk { animation-play-state: paused; }
+@media (max-width: 560px) { .gm-lbl { height: 22px; font-size: 11px; padding: 0 8px 0 6px; top: -11px; left: 11px; } .gm-pin.idle .gm-lbl { display: none; } .gm-fit { bottom: auto; top: 112px; right: 8px; } }
+@media (prefers-reduced-motion: reduce) { .gm-ring, .gm-tk { animation: none; } }

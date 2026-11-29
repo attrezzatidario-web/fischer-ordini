@@ -157,7 +157,9 @@
     cols.slice().sort((a, b) => (b.q.st !== 'idle') - (a.q.st !== 'idle') || b.q.p.pzA - a.q.p.pzA).forEach(c => { c.l = placeL(c.t[0], c.t[1], LBW(c.q.p.n)); });
     const dist = c => Math.hypot(c.b[0] - hqB[0], c.b[1] - hqB[1]);
     const stTxt = q => q.p.lt ? 'in ritardo' : q.p.v ? 'in viaggio' : q.p.a ? 'in attesa' : q.p.tot ? 'consegnato' : 'nessun ordine';
-    const scene = `<div class="m3" style="--vh:${f2(VHc)}">${mapSvg}${routes}
+    const GJ = { o: ORIGIN, pins: pts.map(q => ({ n: q.p.n, st: q.st, a: q.p.a, v: q.p.v, lt: q.p.lt, ll: [q.p.g[0], q.p.g[1]] })),
+      tr: viaggio.map(x => { const n = x.tipo === 'ddt' ? H.pzOfD(x) : H.pzName(x), e = H.etaOf(x); return { n, i: H.tkIdx(x), t: `${x.tipo === 'ddt' ? 'DDT' : 'Ordine'} ${x.num}`, eta: e ? H.dt(e) : '' }; }) };
+    const scene = `<div class="m3" style="--vh:${f2(VHc)}"><div class="gmap" data-g="${esc(JSON.stringify(GJ))}"></div>${mapSvg}${routes}
       <div class="m3-pins"><svg class="m3-leads" viewBox="0 0 100 ${f2(VHc)}" preserveAspectRatio="none">${[hqL, ...cols.map(c => c.l)].filter(l => l.far).map(l => { const lx = Math.max(l.x + 1, Math.min(l.x + l.w - 1, l.ax)), ly = l.y + LBH / 2 < l.ay ? l.y + LBH : l.y; return `<path d="M${f2(l.ax)} ${f2(l.ay)}L${f2(lx)} ${f2(ly)}"/>`; }).join('')}</svg>
         <div class="m3-hq" style="left:${f2(hqB[0])}%;top:${f2(hqB[1] / VHc * 100)}%"><i class="m3-hq-b"></i><i class="m3-hq-r"></i><i class="m3-hq-r r2"></i></div>
         <span class="m3-lbl hq" style="left:${f2(hqL.x)}cqw;top:${f2(hqL.y)}cqw"><i></i>Fischer Padova</span>
@@ -165,7 +167,7 @@
           <span class="m3-lbl ${q.st}" data-mpz="${esc(q.p.n)}" style="left:${f2(c.l.x)}cqw;top:${f2(c.l.y)}cqw;--d:${d}s"><i></i>${esc(q.p.n)}${q.p.a ? `<b>${num(q.p.a)}</b>` : ''}</span>`; }).join('')}
       </div></div>`;
     const mapStats = `<div class="mstat"><span><b>${num(goPts.length)}</b>in viaggio</span><span><b>${num(waitPts.length)}</b>in attesa</span><span><b>${num(pts.filter(q => q.p.lt).length)}</b>in ritardo</span></div>
-      <div class="mleg2"><span><i class="go"></i>In viaggio</span><span><i class="open"></i>In attesa</span><span><i class="bad"></i>In ritardo</span><span><i class="ok"></i>Consegnato</span><span><i class="hq"></i>Fischer Padova</span><em>altezza colonna = pezzi in arrivo</em></div>`;
+      <div class="mleg2"><span><i class="go"></i>In viaggio</span><span><i class="open"></i>In attesa</span><span><i class="bad"></i>In ritardo</span><span><i class="ok"></i>Consegnato</span><span><i class="hq"></i>Fischer Padova</span><span class="lv"><i class="tk"></i>Spedizione in viaggio</span><em>altezza colonna = pezzi in arrivo</em></div><button type="button" class="gm-fit" title="Inquadra tutti i piazzali" aria-label="Inquadra tutti i piazzali"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`;
     void VY;
     const next = act.filter(o => H.dueOf(o) && H.shipSt(o) !== 'tutto').sort((a, b) => H.dueOf(a).localeCompare(H.dueOf(b)));
     const ranking = [...P.values()].filter(p => p.tot || p.last).sort((a, b) => b.a - a.a || b.pzA - a.pzA || a.n.localeCompare(b.n, 'it'));
@@ -292,6 +294,8 @@
       const rank = l => l.classList.contains('hq') ? 0 : l.classList.contains('bad') ? 1 : l.classList.contains('go') ? 2 : l.classList.contains('open') ? 3 : 4;
       const kept = []; L.filter(l => l.offsetParent).sort((a, b) => rank(a) - rank(b)).forEach(l => { const r = l.getBoundingClientRect(); if (kept.some(k => r.left < k.right + 2 && r.right > k.left - 2 && r.top < k.bottom + 1 && r.bottom > k.top - 1)) l.classList.add('cut'); else kept.push(r); }); };
     if (box.querySelector('.m3')) { requestAnimationFrame(fixLabels); if (!box.__ro && 'ResizeObserver' in window) { let w = 0; box.__ro = new ResizeObserver(es => { const nw = Math.round(es[0].contentRect.width); if (nw !== w) { w = nw; fixLabels(); } }); box.__ro.observe(box); } }
+    // mappa reale (se si carica): sostituisce quella disegnata
+    const gm = box.querySelector('.gmap'); if (gm && window.FGMAP) { try { FGMAP.mount(gm, JSON.parse(gm.dataset.g), !!anim && anim !== 'lite'); } catch { } }
     // profondità: la scena si sposta appena seguendo il puntatore (solo spostamenti: fluido)
     const m3 = box.querySelector('.m3');
     if (m3 && matchMedia('(hover: hover)').matches && !reduce) {
