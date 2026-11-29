@@ -71,7 +71,7 @@
       const L = ddtsOf(d), sh = shipped(d);
       return { 'Ordine': d.num, 'Data': d.data, 'Piazzale': pzName(d), 'Destinatario': d.dest.rs, 'Città': [d.dest.citta, d.dest.prov].filter(Boolean).join(' '), 'Stato': stLabel(d), 'Articoli': d.righe.map(x => `${x.cod} ${x.desc} × ${x.q}`).join(' | '), 'Pezzi ordinati': d.righe.reduce((s, x) => s + x.q, 0), 'Pezzi spediti': [...sh.values()].reduce((s, q) => s + q, 0), 'Consegna prevista': nextDel(d), 'Imponibile': d.imponibile, 'Totale': d.totale, 'DDT': L.map(x => x.num).join(', '), 'Tracciamento': trkOf(d), 'Stato spedizione': [d, ...L].map(tkLabel).filter(Boolean).pop() || '', 'Consegna prevista corriere': etaOf(d), 'PDF': d.pdf || '' };
     }
-    return { 'DDT': d.num, 'Data': d.data, 'Ordine': d.ord || '', 'Piazzale': ordOf(d) ? pzName(ordOf(d)) : d.pz, 'Destinatario': d.dest.rs, 'Corriere': carrier(d.corriere), 'Colli': d.colli || '', 'Segnacollo': (d.colliN || []).join(', '), 'Articoli': d.righe.map(x => `${x.cod} ${x.desc} × ${x.q}`).join(' | '), 'Pezzi': d.righe.reduce((s, x) => s + x.q, 0), 'Tracciamento': d.track || '', 'Stato spedizione': tkLabel(d), 'Ultimo aggiornamento': tkLast(d) ? `${tkLast(d).d} ${tkLast(d).luogo || ''}`.trim() : '', 'Consegna prevista corriere': (d.trk && d.trk.eta) || '', 'PDF': d.pdf || '' };
+    return { 'DDT': d.num, 'Data': d.data, 'Ordine': d.ord || '', 'Piazzale': ordOf(d) ? pzName(ordOf(d)) : d.pz, 'Destinatario': d.dest.rs, 'Corriere': carrier(d.corriere), 'Colli': d.colli || '', 'Segnacollo': (d.colliN || []).join(', '), 'Articoli': d.righe.map(x => `${x.cod} ${x.desc} × ${x.q}`).join(' | '), 'Pezzi': d.righe.reduce((s, x) => s + x.q, 0), 'Tracciamento': d.track || '', 'Stato spedizione': tkLabel(d), 'Ultimo aggiornamento': tkLast(d) ? `${tkLast(d).d} ${tkLast(d).luogo || ''}`.trim() : '', 'Consegna prevista corriere': (d.trk && d.trk.eta) || '', 'PDF': d.pdf || '', 'Mail al piazzale': d.mail || '' };
   }
 
   /* ---------- dati in memoria e collegamenti ---------- */
@@ -247,7 +247,7 @@
         <div class="acts"><label class="fld"><small>Piazzale</small><select data-pzsel="${esc(o.id)}">${names.map(n => `<option${pzName(o) === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
           <div class="fld"><small>Stato</small><div class="seg">${Object.keys(ST).map(k => `<button type="button" data-st="${k}" class="${o.stato === k ? 'on' : ''}">${ST[k]}</button>`).join('')}</div></div></div></div>
       <div class="card"><div class="card-h"><h3>Spedizioni</h3><span class="muted small">${L.length ? `${plur(L.length, 'DDT', 'DDT')} · ${st === 'tutto' ? 'spedito tutto' : 'spedito in parte'}` : 'nessun DDT caricato'}</span></div>
-        ${L.length ? L.map(d => `<div class="tkw">${trkPanel('d', d, { compact: true })}<div style="text-align:right;margin:-4px 0 12px"><button type="button" class="btn sm" data-open="${esc(d.id)}">Aggiorna spedizione e dettagli del DDT ›</button></div></div>`).join('') : `<div class="muted small" style="margin:0 0 10px">Nessun DDT ancora: quando arriva caricalo con «+ Carica PDF» e si collega da solo tramite il numero d'ordine ${esc(o.num)}. Se hai già il link del corriere, incollalo qui.</div>${trkPanel('o', o)}`}
+        ${L.length ? L.map(d => `<div class="tkw">${trkPanel('d', d, { compact: true })}<div style="text-align:right;margin:-4px 0 12px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn sm primary" data-mail="${esc(d.id)}">✉ Mail al piazzale</button><button type="button" class="btn sm" data-open="${esc(d.id)}">Aggiorna spedizione e dettagli del DDT ›</button></div></div>`).join('') : `<div class="muted small" style="margin:0 0 10px">Nessun DDT ancora: quando arriva caricalo con «+ Carica PDF» e si collega da solo tramite il numero d'ordine ${esc(o.num)}. Se hai già il link del corriere, incollalo qui.</div>${trkPanel('o', o)}`}
         <div class="mx-wrap"><table class="mx"><thead><tr><th class="l">Codice</th><th class="l">Descrizione</th><th>Confermato</th><th>Spedito</th><th>Da spedire</th></tr></thead><tbody>${o.righe.map(x => { const q = sh.get(x.cod) || 0, r = x.q - q; return `<tr><td class="l">${esc(x.cod)}</td><td class="l">${esc(x.desc)}</td><td>${num(x.q)} ${esc(x.um)}</td><td><b>${num(q)}</b></td><td>${r > 0 ? `<span class="chip soon">${num(r)}</span>` : r < 0 ? `<span class="chip late">+${num(-r)}</span>` : '<span class="chip ok">0</span>'}</td></tr>`; }).join('')}</tbody></table></div></div>
       <div class="card"><div class="card-h"><h3>Articoli e prezzi</h3><span class="muted small">IVA esclusa</span></div><div class="mx-wrap"><table class="mx"><thead><tr><th class="l">Codice</th><th class="l">Descrizione</th><th>Quantità</th><th>Prezzo</th><th>Sconto</th><th>Importo</th><th>Consegna prevista</th></tr></thead><tbody>
         ${o.righe.map(x => `<tr><td class="l">${esc(x.cod)}</td><td class="l">${esc(x.desc)}${x.ean ? `<small>EAN ${esc(x.ean)}</small>` : ''}</td><td>${num(x.q)} ${esc(x.um)}</td><td>${eur(x.prezzo)}<small>per ${num(x.per || 1)} ${esc(x.umPrezzo || x.um)}</small></td><td>${x.scontoTxt ? esc(x.scontoTxt) : x.sconto ? num(x.sconto, 2) + '%' : '—'}</td><td><b>${eur(x.importo)}</b></td><td>${x.consegna ? esc(dt(x.consegna)) : '—'}</td></tr>`).join('')}</tbody></table></div>
@@ -261,7 +261,7 @@
   function ddtDetail(d) {
     const o = ordOf(d), C = checksD(d), oq = new Map(o ? o.righe.map(x => [x.cod, x.q]) : []);
     const kv = [['Destinatario', d.dest.rs], ['Indirizzo', [d.dest.via, [d.dest.cap, d.dest.citta, d.dest.prov].filter(Boolean).join(' ')].filter(Boolean).join(' · ')], ['Corriere', carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Peso', d.peso ? num(d.peso, 3) + ' kg' : ''], ['N. consegna Fischer', d.consegna], ['Porto / resa', d.porto], ['Causale', d.causale], ['Magazzino Fischer', d.magForn], ['N. cliente', d.cliente]].filter(([, v]) => v);
-    return `<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${o ? '' : '<span class="chip late">Conferma non caricata</span>'}<span class="chip ${d.track ? 'blue' : ''}">${d.track ? 'Con tracciamento' : 'Senza tracciamento'}</span><span class="sp"></span>${d.pdf ? `<a class="btn sm" href="${esc(d.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(d.id)}">Elimina</button></div>
+    return `<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${o ? '' : '<span class="chip late">Conferma non caricata</span>'}<span class="chip ${d.track ? 'blue' : ''}">${d.track ? 'Con tracciamento' : 'Senza tracciamento'}</span><span class="sp"></span>${d.mail ? `<span class="chip ok" title="Ultima mail preparata">Mail il ${esc(dt(d.mail))}</span>` : ''}<button type="button" class="btn sm primary" data-mail="${esc(d.id)}">✉ Mail al piazzale</button>${d.pdf ? `<a class="btn sm" href="${esc(d.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(d.id)}">Elimina</button></div>
       <div class="card"><div class="card-h"><h3>DDT ${esc(d.num)} · ${esc(pzOfD(d))}</h3><span class="muted small">del ${esc(dt(d.data))}</span></div>
         <div class="kv">${kv.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
         <div class="acts"><div class="fld"><small>Conferma d'ordine</small>${o ? `<button type="button" class="chip-f" data-open="${esc(o.id)}">Ordine ${esc(o.num)} del ${esc(dt(o.data))} ›</button>` : `<b>${d.ord ? 'ordine ' + esc(d.ord) + ' non ancora caricato' : 'non indicata'}</b>`}</div>
@@ -485,7 +485,7 @@
     d.innerHTML = on ? `<form><h3>Collegato al Google Foglio</h3>
       <p>Per far entrare un collega senza fargli inserire niente, mandagli il <b>link di invito</b>: contiene già il codice di accesso. Chi ha questo link può vedere e modificare ordini e DDT, quindi mandalo solo alle persone giuste.</p>
       <div class="invite"><input type="text" readonly value="${esc(inviteLink())}" aria-label="Link di invito"><button type="button" class="btn primary" data-copy>Copia link di invito</button></div>
-      <div class="row"><button type="button" class="btn sm danger" data-out>Scollega questo browser</button><button type="button" class="btn sm" data-x>Chiudi</button></div></form>`
+      <div class="row"><button type="button" class="btn sm" data-mset2>Mail ai piazzali: indirizzi e firma</button></div><div class="row"><button type="button" class="btn sm danger" data-out>Scollega questo browser</button><button type="button" class="btn sm" data-x>Chiudi</button></div></form>`
       : `<form><h3>Accesso</h3>
       <p>Se un collega ti ha mandato il link di invito, aprilo e entri subito. Altrimenti inserisci il codice di accesso.</p>
       <label class="fld"><small>Codice di accesso</small><input type="password" name="key" value="${esc(cfg.key || '')}" required autocomplete="off"></label>
@@ -495,6 +495,7 @@
     const f = d.querySelector('form');
     d.addEventListener('click', async e => {
       if (e.target.closest('[data-x]')) d.remove();
+      if (e.target.closest('[data-mset2]')) { d.remove(); if (window.FMAIL) FMAIL.settings(); }
       if (e.target.closest('[data-prova]')) { cfg = { prova: true }; LS.set('fo_cfg', cfg); d.remove(); boot(); }
       if (e.target.closest('[data-out]') && confirm('Scollegare questo browser? I dati restano nel Google Foglio.')) { cfg = {}; LS.set('fo_cfg', cfg); try { localStorage.removeItem(CACHE); } catch { } DOCS = new Map(); d.remove(); boot(); }
       if (e.target.closest('[data-copy]')) { const i = d.querySelector('.invite input'); try { await navigator.clipboard.writeText(i.value); toast('Link di invito copiato: incollalo in un messaggio al collega'); } catch { i.select(); document.execCommand('copy'); toast('Link di invito copiato'); } }
@@ -537,6 +538,8 @@
     if ((x = b('[data-mpz]'))) { V.tab = 'ord'; V.fpz = x.dataset.mpz; V.fst = ''; V.open = ''; return render(); }
     if ((x = b('[data-pz]'))) { V.tab = 'ord'; V.fpz = x.dataset.pz; V.fst = 'aperti'; V.open = ''; return render(); }
     if ((x = b('[data-open]'))) { V.open = x.dataset.open; window.scrollTo(0, 0); return render(); }
+    if ((x = b('[data-mail]'))) { const d = DOCS.get(x.dataset.mail); if (d && window.FMAIL) FMAIL.open(d); return; }
+    if (b('[data-mset]') && !b('.dlg')) { if (window.FMAIL) FMAIL.settings(); return; }
     if (b('[data-back]')) { V.anim = V.tab === 'pan' && 'lite'; V.open = ''; return render(); }
     if ((x = b('[data-fst]'))) { V.fst = x.dataset.fst; V.lim = 50; return render(); }
     if ((x = b('[data-fpz]'))) { V.fpz = x.dataset.fpz; V.lim = 50; return render(); }
@@ -599,7 +602,7 @@
   dz.innerHTML = `<div class="dz-in"><div class="dz-ic"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg></div><b>Rilascia qui i PDF</b><span class="dz-n">Conferme d'ordine e DDT Fischer, anche più file insieme o uno zip</span></div>`;
   document.body.appendChild(dz);
   let dc = 0;
-  const hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files');
+  const hasFiles = e => !document.querySelector('.dlg') && [...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files');
   const dzOff = () => { dc = 0; document.body.classList.remove('dragging'); };
   document.addEventListener('dragenter', e => {
     if (!hasFiles(e)) return; dc++; document.body.classList.add('dragging');
@@ -612,5 +615,8 @@
   addEventListener('blur', dzOff); document.addEventListener('keydown', e => { if (e.key === 'Escape') dzOff(); });
 
   window.FO = { docs: () => DOCS, checksO, checksD, reload, save };
+  if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, carrier, dt,
+    pzNames: () => [...new Set([...Object.values(PZ_LIST), ...orders().map(pzName), ...ddts().map(pzOfD)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it')),
+    mailed: d => { d.mail = today(); save([d]).catch(() => { }); } });
   boot();
 })();

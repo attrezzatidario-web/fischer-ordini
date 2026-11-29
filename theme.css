@@ -855,3 +855,24 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 @media (prefers-reduced-motion: reduce) { .it2-tilt, .it2-stage.smooth { transition: none; } .it2-hq-p { animation: none; } }
 @media (max-width: 980px) { .mapbox.it2box { height: auto !important; width: 100%; } }
 .it2-dyn { will-change: transform; } .go .it2-dyn { animation: fadeIn .4s ease backwards; }
+
+/* ================= mail ai piazzali ================= */
+.dlg form.mailf, .dlg form.mailset { width: min(760px, 96vw); max-height: 92vh; overflow: auto; }
+.dlg .warn { margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; background: #fff4e0; color: #7a4b00; font-size: 13px; }
+.mail-meta { display: grid; gap: 6px; margin: 4px 0 12px; }
+.mail-meta > div { display: grid; grid-template-columns: 78px 1fr; gap: 10px; align-items: start; font-size: 13px; }
+.mail-meta small { color: #7a828a; padding-top: 3px; }
+.mail-meta span { display: flex; flex-wrap: wrap; gap: 4px; }
+.mail-meta i { font-style: normal; padding: 3px 9px; border-radius: 999px; background: #eef2f6; color: #23303a; font-size: 12px; }
+.mail-prev { border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); background: #fff; margin-bottom: 12px; }
+.mail-prev iframe { display: block; width: 100%; height: min(46vh, 420px); border: 0; background: #fff; }
+.dlg .row .sp { flex: 1; }
+.ms-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+.ms-list textarea, .mailset textarea { width: 100%; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.ms-list small em { font-style: normal; color: #14917f; margin-left: 6px; }
+.ms-sig { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: center; margin: 12px 0; padding: 12px; border-radius: 14px; border: 1.5px dashed rgba(20, 145, 127, .35); transition: background .2s, border-color .2s; }
+.ms-sig.over { background: rgba(20, 145, 127, .08); border-color: #14917f; }
+.ms-sig-i { display: grid; place-items: center; min-height: 110px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); color: #8a9298; font-size: 12px; overflow: hidden; }
+.ms-sig-i img { max-width: 100%; max-height: 160px; display: block; }
+.ms-sig p { margin: 4px 0 8px; }
+@media (max-width: 560px) { .ms-sig { grid-template-columns: 1fr; } .mail-meta > div { grid-template-columns: 64px 1fr; } }

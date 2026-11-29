@@ -30,6 +30,8 @@ function esegui(q) {
   if (q.action === 'track') return { ok: true, info: leggiTracciamento(String(q.url || '')) };
   // lettura: non aspetta il blocco (prima poteva restare in coda dietro all'aggiornamento dei tracciamenti e scadere)
   if (q.action === 'list') return { ok: true, docs: elenco() };
+  if (q.action === 'config') return { ok: true, cfg: leggiConfig() };
+  if (q.action === 'leggipdf') return { ok: true, data: leggiPdf(String(q.url || '')) };
   const lock = LockService.getScriptLock();
   if (q.action === 'aggiorna') {
     // se un altro aggiornamento è già in corso (quello automatico o un collega) non serve farne un secondo
@@ -39,6 +41,7 @@ function esegui(q) {
     if (q.action === 'save') { (q.docs || []).forEach(salva); SpreadsheetApp.flush(); return { ok: true }; }
     if (q.action === 'delete') { elimina(String(q.id || '')); SpreadsheetApp.flush(); return { ok: true }; }
     if (q.action === 'aggiorna') { const n = aggiornaTracciamenti(true); SpreadsheetApp.flush(); return { ok: true, n: n }; }
+    if (q.action === 'salvaconfig') { salvaConfig(q.cfg || {}); return { ok: true }; }
     if (q.action === 'pdf') return { ok: true, url: archiviaPdf(String(q.name || 'documento.pdf'), String(q.data || '')) };
   } finally {
     lock.releaseLock();
@@ -125,6 +128,45 @@ function archiviaPdf(nome, b64) {
   if (!b64) throw new Error('PDF vuoto');
   const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'application/pdf', nome.replace(/[\\/:*?"<>|]/g, '-'));
   return cartella().createFile(blob).getUrl();
+}
+
+/* ---------- mail ai piazzali: indirizzi (foglio «Mail piazzali»), testo e firma (foglio «Impostazioni» + file su Drive) ---------- */
+const FOGLIO_MAIL = 'Mail piazzali', FOGLIO_IMP = 'Impostazioni';
+function leggiConfig() {
+  const ss = SpreadsheetApp.getActive(), out = { piazzali: {} };
+  const sm = ss.getSheetByName(FOGLIO_MAIL);
+  if (sm && sm.getLastRow() > 1) sm.getRange(2, 1, sm.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) { if (r[0].trim() && r[1].trim()) out.piazzali[r[0].trim()] = r[1].trim(); });
+  const si = ss.getSheetByName(FOGLIO_IMP);
+  if (si && si.getLastRow() > 0) si.getRange(1, 1, si.getLastRow(), 2).getDisplayValues().forEach(function (r) { const k = r[0].trim(); if (/^(oggetto|testo|cc|corpo|firmaFile)$/.test(k)) out[k] = r[1]; });
+  if (out.firmaFile) { try { const b = DriveApp.getFileById(out.firmaFile).getBlob(); out.firma = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) { /* firma eliminata */ } }
+  delete out.firmaFile;
+  return out;
+}
+function salvaConfig(c) {
+  const ss = SpreadsheetApp.getActive();
+  let sm = ss.getSheetByName(FOGLIO_MAIL); if (!sm) sm = ss.insertSheet(FOGLIO_MAIL);
+  const P = c.piazzali || {}, righe = Object.keys(P).sort().map(function (k) { return [k, String(P[k])]; });
+  sm.clearContents(); sm.getRange(1, 1, 1, 2).setValues([['Piazzale', 'Indirizzi email (separati da ;)']]).setFontWeight('bold');
+  if (righe.length) sm.getRange(2, 1, righe.length, 2).setNumberFormat('@').setValues(righe);
+  sm.setFrozenRows(1); sm.setColumnWidth(1, 140); sm.setColumnWidth(2, 900);
+  let si = ss.getSheetByName(FOGLIO_IMP); if (!si) si = ss.insertSheet(FOGLIO_IMP);
+  const vecchia = {}; if (si.getLastRow() > 0) si.getRange(1, 1, si.getLastRow(), 2).getDisplayValues().forEach(function (r) { vecchia[r[0]] = r[1]; });
+  let fid = vecchia.firmaFile || '';
+  const m = String(c.firma || '').match(/^data:(image\/(?:png|jpeg));base64,(.+)$/);
+  if (m) {
+    const nuova = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'firma-mail.' + (m[1] === 'image/png' ? 'png' : 'jpg'));
+    let uguale = false; if (fid) { try { uguale = Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes()) === m[2]; } catch (e) { } }
+    if (!uguale) { if (fid) { try { DriveApp.getFileById(fid).setTrashed(true); } catch (e) { } } fid = cartella().createFile(nuova).getId(); }
+  } else if (!c.firma) fid = '';
+  const rows = [['oggetto', String(c.oggetto || '')], ['testo', String(c.testo || '')], ['cc', String(c.cc || '')], ['corpo', String(c.corpo || '')], ['firmaFile', fid]];
+  si.clearContents(); si.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
+}
+function leggiPdf(url) {
+  const id = (url.match(/[-\w]{25,}/) || [])[0]; if (!id) throw new Error('PDF non trovato');
+  const f = DriveApp.getFileById(id), dentro = cartella().getId();
+  let ok = false; const it = f.getParents(); while (it.hasNext()) if (it.next().getId() === dentro) ok = true;
+  if (!ok) throw new Error('il PDF non è nella cartella Fischer PDF');
+  return Utilities.base64Encode(f.getBlob().getBytes());
 }
 
 /* ---------- da eseguire una volta dall'editor (menu Esegui) per autorizzare e creare fogli e cartella ---------- */
