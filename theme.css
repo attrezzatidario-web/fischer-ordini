@@ -920,3 +920,5 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 @keyframes pgIn { from { opacity: 0; transform: translate3d(26px, 0, 0); } }
 @keyframes pgInB { from { opacity: 0; transform: translate3d(-26px, 0, 0); } }
 @media (prefers-reduced-motion: reduce) { .main.pg-in { animation: none; } }
+.fbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px 10px 16px; border-radius: 14px; background: #eef4fb; color: #22324a; font-size: 13.5px; box-shadow: inset 0 0 0 1px rgba(47, 90, 168, .18); animation: fadeIn .3s ease both; }
+.fbar b { font-weight: 700; }

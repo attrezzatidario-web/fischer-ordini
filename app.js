@@ -211,6 +211,8 @@
     if (!O.length && !D.length) return `<div class="card"><div class="empty" style="padding:50px 10px"><b style="font-size:16px;color:var(--ink)">Nessun documento ancora</b><br>Carica le conferme d'ordine e i DDT di Fischer in PDF, oppure trascinali in questa pagina (anche più file insieme, o uno zip).<br>Vengono letti, controllati e collegati tra loro in automatico.<br><br><button type="button" class="btn primary" data-up>+ Carica PDF</button></div></div>`;
     return FPAN.html({ orders, ddts, open, late, shipSt, shortOf, shipped, pzName, pzOfD, tkIdx, ordOf, ddtsOf, nextDel, dueOf, etaOf, checksO, checksD, stepper, PZ_LIST, esc, num, eur, dt, today });
   }
+  // barra del filtro attivo: si vede sempre quando l'elenco non è completo
+  const fbar = (n, tot, what) => { const f = [V.fpz && `piazzale <b>${esc(V.fpz)}</b>`, V.q && `ricerca «<b>${esc(V.q)}</b>»`].filter(Boolean); if (!f.length || n === tot) return ''; return `<div class="fbar"><span>Stai vedendo <b>${num(n)}</b> ${n === 1 && what === 'ordini' ? 'ordine' : what} su ${num(tot)} · ${f.join(' · ')}</span><button type="button" class="btn sm" data-clearf>Mostra tutti</button></div>`; };
   function pzChips(names) {
     return names.length > 1 ? `<div class="chips">${[['', 'Tutti i piazzali'], ...names.sort((a, b) => a.localeCompare(b, 'it')).map(n => [n, n])].map(([k, l]) => `<button type="button" class="chip-f${V.fpz === k ? ' on' : ''}" data-fpz="${esc(k)}">${esc(l)}</button>`).join('')}</div>` : '';
   }
@@ -222,7 +224,7 @@
     return `<div class="card"><div class="card-h"><h3>Ordini</h3><span class="muted small">${plur(R.length, 'ordine', 'ordini')}${R.length !== O.length ? ' su ' + num(O.length) : ''}</span></div>
       <div class="chips">${F.map(([k, l]) => { const n = O.filter(o => is(o, k)).length; return !k || n ? `<button type="button" class="chip-f${V.fst === k ? ' on' : ''}" data-fst="${k}">${l}<em>${num(n)}</em></button>` : ''; }).join('')}</div>
       ${pzChips([...new Set(O.map(pzName))])}
-      <div class="ol">${R.slice(0, V.lim).map(rowO).join('') || `<div class="empty">${O.length ? 'Nessun ordine con questi filtri' : 'Nessuna conferma d\'ordine caricata'}</div>`}</div>
+      ${fbar(R.length, O.length, 'ordini')}<div class="ol">${R.slice(0, V.lim).map(rowO).join('') || `<div class="empty">${O.length ? 'Nessun ordine con questi filtri' : 'Nessuna conferma d\'ordine caricata'}</div>`}</div>
       ${R.length > V.lim ? '<div style="text-align:center;margin-top:12px"><button type="button" class="btn sm" data-more>Mostra altri</button></div>' : ''}</div>`;
   }
   function ddtView() {
@@ -233,7 +235,7 @@
     return `<div class="card"><div class="card-h"><h3>DDT</h3><span class="muted small">${plur(R.length, 'DDT', 'DDT')}${R.length !== D.length ? ' su ' + num(D.length) : ''}</span></div>
       <div class="chips">${F.map(([k, l]) => { const n = D.filter(d => is(d, k)).length; return !k || n ? `<button type="button" class="chip-f${V.fst === k ? ' on' : ''}" data-fst="${k}">${l}<em>${num(n)}</em></button>` : ''; }).join('')}</div>
       ${pzChips([...new Set(D.map(pzOfD))])}
-      <div class="ol">${R.slice(0, V.lim).map(rowD).join('') || `<div class="empty">${D.length ? 'Nessun DDT con questi filtri' : 'Nessun DDT caricato'}</div>`}</div>
+      ${fbar(R.length, D.length, 'DDT')}<div class="ol">${R.slice(0, V.lim).map(rowD).join('') || `<div class="empty">${D.length ? 'Nessun DDT con questi filtri' : 'Nessun DDT caricato'}</div>`}</div>
       ${R.length > V.lim ? '<div style="text-align:center;margin-top:12px"><button type="button" class="btn sm" data-more>Mostra altri</button></div>' : ''}</div>`;
   }
 
@@ -535,7 +537,7 @@
     const b = s => e.target.closest(s); let x;
     if (b('#up') || b('[data-up]')) return $('#file').click();
     if (b('#mode')) return setup();
-    if ((x = b('[data-tab]'))) { V.anim = x.dataset.tab === 'pan' && (V.tab !== 'pan' || !!V.open) && (V.seen ? 'lite' : true); V.tab = x.dataset.tab; V.open = ''; V.fst = ''; V.lim = 50; return render(); }
+    if ((x = b('[data-tab]'))) { V.anim = x.dataset.tab === 'pan' && (V.tab !== 'pan' || !!V.open) && (V.seen ? 'lite' : true); V.tab = x.dataset.tab; V.open = ''; V.fst = ''; V.fpz = ''; if (V.q) { V.q = ''; const q = $('#q'); if (q) q.value = ''; } V.lim = 50; return render(); }
     if ((x = b('[data-go]'))) { const [t, f] = x.dataset.go.split(':'); V.tab = t; V.fst = f; V.fpz = ''; V.open = ''; V.q = ''; return render(); }
     if ((x = b('[data-mpz]'))) { V.tab = 'ord'; V.fpz = x.dataset.mpz; V.fst = ''; V.open = ''; return render(); }
     if ((x = b('[data-pz]'))) { V.tab = 'ord'; V.fpz = x.dataset.pz; V.fst = 'aperti'; V.open = ''; return render(); }
@@ -545,6 +547,7 @@
     if (b('[data-back]')) { V.anim = V.tab === 'pan' && 'lite'; V.open = ''; return render(); }
     if ((x = b('[data-fst]'))) { V.fst = x.dataset.fst; V.lim = 50; return render(); }
     if ((x = b('[data-fpz]'))) { V.fpz = x.dataset.fpz; V.lim = 50; return render(); }
+    if (b('[data-clearf]')) { V.fst = ''; V.fpz = ''; V.q = ''; const q = $('#q'); if (q) q.value = ''; V.lim = 50; return render(); }
     if (b('[data-more]')) { V.lim += 100; return render(); }
     if ((x = b('[data-st]'))) {
       const o = DOCS.get(V.open); if (!o || o.stato === x.dataset.st) return; const n = clone(o), st = x.dataset.st;
