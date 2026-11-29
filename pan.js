@@ -210,6 +210,10 @@
           .forEach((e, k) => { io.unobserve(e.target); setTimeout(() => reveal(e.target), Math.min(k, 8) * (lite ? 30 : 75)); });
       }, { threshold: .14, rootMargin: '0px 0px -5% 0px' });
       pan.querySelectorAll('.hero, .rv').forEach(x => io.observe(x));
+      // sicurezza: ciò che è già sullo schermo compare comunque (scheda in sottofondo, scorrimenti bruschi)
+      const sweep = () => { if (!document.contains(pan)) return; const H = innerHeight; pan.querySelectorAll('.hero:not(.go), .rv:not(.go)').forEach(x => { const r = x.getBoundingClientRect(); if (r.top < H && r.bottom > 0) { io.unobserve(x); reveal(x); } }); };
+      setTimeout(sweep, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(sweep, 400); });
+      let sw = 0; addEventListener('scroll', () => { clearTimeout(sw); sw = setTimeout(sweep, 700); }, { passive: true });
     } else pan.classList.add('still');
     // schede: luce che segue il puntatore (solo spostamenti, nessun ridisegno) e didascalia delle colonne
     if (matchMedia('(hover: hover)').matches) {
