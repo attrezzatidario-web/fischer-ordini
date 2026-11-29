@@ -854,7 +854,7 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 @media (max-width: 560px) { .mapbox.it2box { height: auto !important; width: 100%; } .it2-hint { display: none; } .it2-ctl { top: 8px; right: 8px; gap: 6px; } .it2-zb button { width: 30px; height: 30px; } .it2-seg button { padding: 7px 9px; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .it2-tilt, .it2-stage.smooth { transition: none; } .it2-hq-p { animation: none; } }
 @media (max-width: 980px) { .mapbox.it2box { height: auto !important; width: 100%; } }
-.it2-dyn { will-change: transform; } .go .it2-dyn { animation: fadeIn .4s ease backwards; }
+.it2-dyn { } .go .it2-dyn { animation: fadeIn .4s ease backwards; }
 
 /* ================= mail ai piazzali ================= */
 .dlg form.mailf, .dlg form.mailset { width: min(760px, 96vw); max-height: 92vh; overflow: auto; }
@@ -901,3 +901,15 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 .it2-lbl.bad { fill: #b8312a; }
 .it2-svg.focus .it2-lbl:not(.on) { opacity: .3; }
 .go .it2-lbl { animation: fadeIn .6s ease backwards; animation-delay: var(--d); }
+/* zoom vettoriale */
+.it2-svg:not(.it2-dyn) { transform-origin: 0 0; }
+.it2.moving .it2-svg:not(.it2-dyn) { will-change: transform; }
+.it2-lw { transform: scale(var(--iz, 1)); }
+.it2.zoomed { touch-action: none; }
+.it2 { touch-action: pan-y pinch-zoom; }
+@media (pointer: coarse) { .it2 { touch-action: pan-y; } .it2-hint { display: none; } }
+.it2-stage > .it2-svg:not(.it2-dyn) { inset: auto; left: -100%; top: -100%; width: 300%; height: 300%; }
+.it2-stage { overflow: hidden; }
+.it2-shadow path { fill: #25406f; opacity: .06; }
+.it2-shadow path:first-child { opacity: .03; }
+.it2-stage > .it2-svg:not(.it2-dyn) { will-change: transform; }

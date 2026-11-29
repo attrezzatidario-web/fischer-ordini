@@ -114,15 +114,15 @@
     const mapSvg = `<svg class="it2-svg" viewBox="${f1(VX)} ${f1(VY)} ${f1(VW)} ${f1(VH)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa dei piazzali e delle spedizioni da Fischer Padova">
       <defs><filter id="it2sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="${f2(3 * U)}" stdDeviation="${f2(6 * U)}" flood-color="#25406f" flood-opacity=".14"/></filter>
         <linearGradient id="it2lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f7f9fc"/></linearGradient></defs>
-      <g class="it2-land" filter="url(#it2sh)"><path class="it2-edge" d="${land}" style="stroke-width:${f2(1.25 * U)}"/><path class="it2-fill" d="${land}"/></g>
-      <g class="it2-regs">${REG.map(r => `<path d="${r.d}" style="stroke-width:${f2(.32 * U)}"/>`).join('')}</g></svg>
+      <g class="it2-shadow"><path d="${land}" style="transform:translateY(calc(${f2(2.8 * U)}px * var(--iz, 1)))"/><path d="${land}" style="transform:translateY(calc(${f2(1.2 * U)}px * var(--iz, 1)))"/></g><g class="it2-land"><path class="it2-edge" d="${land}" style="stroke-width:calc(${f2(1.25 * U)}px * var(--iz, 1))"/><path class="it2-fill" d="${land}"/></g>
+      <g class="it2-regs">${REG.map(r => `<path d="${r.d}" style="stroke-width:calc(${f2(.32 * U)}px * var(--iz, 1))"/>`).join('')}</g></svg>
     <svg class="it2-svg it2-dyn" viewBox="${f1(VX)} ${f1(VY)} ${f1(VW)} ${f1(VH)}" preserveAspectRatio="xMidYMid meet" aria-hidden="false">
       <defs><radialGradient id="it2pg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#5b8ad8"/><stop offset="1" stop-color="#23479a"/></radialGradient>
         <radialGradient id="it2pgg" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#b9c7e2"/><stop offset="1" stop-color="#8195bd"/></radialGradient>
         ${pts.filter(q => q.p.tot || q.p.a).map((q, i) => `<linearGradient id="it2ag${i}" gradientUnits="userSpaceOnUse" x1="${f1(ox)}" y1="${f1(oy)}" x2="${f1(q.x)}" y2="${f1(q.y)}"><stop offset="0" stop-color="${q.p.lt ? '#e0483c' : '#2f5aa8'}" stop-opacity=".9"/><stop offset=".55" stop-color="${q.p.lt ? '#e0483c' : '#3a62b0'}" stop-opacity=".55"/><stop offset="1" stop-color="${q.p.lt ? '#e0483c' : '#2f5aa8'}" stop-opacity=".85"/></linearGradient>`).join('')}</defs>
-      <g class="it2-arcs">${pts.filter(q => q.p.tot || q.p.a).map((q, i) => `<path class="it2-arc ${q.st}" data-pz="${esc(q.p.n)}" d="${curve(q.x, q.y)}" pathLength="1" style="stroke:url(#it2ag${i});--d:${f2(del(q))}s;stroke-width:${f2((q.p.a ? .9 + 2 * Math.sqrt(q.p.pzA / maxPz) : .6) * U)}"/>`).join('')}</g>
-      <g class="it2-flow">${goPts.map((q, i) => `<circle class="it2-fl${q.p.lt ? ' bad' : ''}" r="${f2(1.5 * U)}"><animateMotion dur="${(2.4 + i * .3).toFixed(2)}s" begin="${(2 + i * .35).toFixed(2)}s" repeatCount="indefinite" path="${curve(q.x, q.y).replace(/^M/, 'M')}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"/></circle>`).join('')}</g>
-      <g class="it2-pins">${pts.slice().sort((a, b) => R(a) - R(b)).map(q => { const r = R(q); return `<g class="it2-pin ${q.st}${q.no ? '' : ' none'}" data-mpz="${esc(q.p.n)}" transform="translate(${f1(q.x)} ${f1(q.y)})" tabindex="0" role="button" aria-label="${q.no ? q.no + '. ' : ''}${esc(q.p.n)}: ${stTxt(q)}"><g class="it2-pin-in" style="--d:${f2(del(q) + .55)}s"><circle class="it2-halo" r="${f2(r + 2.2 * U)}"/><circle class="it2-sh" cy="${f2(.7 * U)}" r="${f2(r + .9 * U)}"/><circle class="it2-dot" r="${f2(r)}" style="stroke-width:${f2(1.2 * U)}"/>${q.p.lt ? `<circle class="it2-late" cx="${f2(r * .72)}" cy="${f2(-r * .72)}" r="${f2(2 * U)}" style="stroke-width:${f2(.8 * U)}"/>` : ''}${q.no && r > 3 * U ? `<text class="it2-no" dy=".35em" style="font-size:${f2(Math.max(3.6 * U, r * 1.05))}px">${q.no}</text>` : ''}</g></g>`; }).join('')}</g>
+      <g class="it2-arcs">${pts.filter(q => q.p.tot || q.p.a).map((q, i) => `<path class="it2-arc ${q.st}" data-pz="${esc(q.p.n)}" d="${curve(q.x, q.y)}" pathLength="1" style="stroke:url(#it2ag${i});--d:${f2(del(q))}s;stroke-width:calc(${f2((q.p.a ? .9 + 2 * Math.sqrt(q.p.pzA / maxPz) : .6) * U)}px * var(--iz, 1))"/>`).join('')}</g>
+      <g class="it2-flow">${goPts.map((q, i) => `<circle class="it2-fl${q.p.lt ? ' bad' : ''}" r="${f2(1.5 * U)}" style="r:calc(${f2(1.5 * U)}px * var(--iz, 1))"><animateMotion dur="${(2.4 + i * .3).toFixed(2)}s" begin="${(2 + i * .35).toFixed(2)}s" repeatCount="indefinite" path="${curve(q.x, q.y).replace(/^M/, 'M')}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"/></circle>`).join('')}</g>
+      <g class="it2-pins">${pts.slice().sort((a, b) => R(a) - R(b)).map(q => { const r = R(q); return `<g class="it2-pin ${q.st}${q.no ? '' : ' none'}" data-mpz="${esc(q.p.n)}" style="transform:translate(${f1(q.x)}px,${f1(q.y)}px) scale(var(--iz, 1))" tabindex="0" role="button" aria-label="${q.no ? q.no + '. ' : ''}${esc(q.p.n)}: ${stTxt(q)}"><g class="it2-pin-in" style="--d:${f2(del(q) + .55)}s"><circle class="it2-halo" r="${f2(r + 2.2 * U)}"/><circle class="it2-sh" cy="${f2(.7 * U)}" r="${f2(r + .9 * U)}"/><circle class="it2-dot" r="${f2(r)}" style="stroke-width:${f2(1.2 * U)}"/>${q.p.lt ? `<circle class="it2-late" cx="${f2(r * .72)}" cy="${f2(-r * .72)}" r="${f2(2 * U)}" style="stroke-width:${f2(.8 * U)}"/>` : ''}${q.no && r > 3 * U ? `<text class="it2-no" dy=".35em" style="font-size:${f2(Math.max(3.6 * U, r * 1.05))}px">${q.no}</text>` : ''}</g></g>`; }).join('')}</g>
       <g class="it2-lbls">${(() => { const fsz = 6.2 * U, boxes = [], out = [];
         boxes.push({ x: ox - 40 * U, y: oy - 9 * U, w: 40 * U, h: 18 * U });
         pts.forEach(q => boxes.push({ x: q.x - R(q) - U, y: q.y - R(q) - U, w: 2 * R(q) + 2 * U, h: 2 * R(q) + 2 * U }));
@@ -133,9 +133,9 @@
           let best = null; cand.forEach(([x, y, a], i) => { const b = { x, y, w, h }, o2 = x < VX || x + w > VX + VW || y < VY || y + h > VY + VH ? 1e6 : 0, c = boxes.reduce((t, o) => t + ov(b, o), 0) * 10 + o2 + i * .5; if (!best || c < best.c) best = { c, b, a }; });
           if (best.c > 60 * U * U && !q.no) return; boxes.push(best.b);
           const tx = best.a === 'start' ? best.b.x + U : best.a === 'end' ? best.b.x + w - U : best.b.x + w / 2;
-          out.push(`<text class="it2-lbl ${q.st}" data-mpz="${esc(q.p.n)}" x="${f1(tx)}" y="${f1(best.b.y + h * .78)}" text-anchor="${best.a}" style="font-size:${f2(fsz)}px;--d:${f2(del(q) + .8)}s">${esc(q.p.n)}</text>`); });
+          out.push(`<g class="it2-lw" style="transform-origin:${f1(q.x)}px ${f1(q.y)}px"><text class="it2-lbl ${q.st}" data-mpz="${esc(q.p.n)}" x="${f1(tx)}" y="${f1(best.b.y + h * .78)}" text-anchor="${best.a}" style="font-size:${f2(fsz)}px;--d:${f2(del(q) + .8)}s">${esc(q.p.n)}</text></g>`); });
         return out.join(''); })()}</g>
-      <g class="it2-hq" transform="translate(${f1(ox)} ${f1(oy)})"><circle class="it2-hq-p" r="${f2(6 * U)}"/><circle class="it2-hq-p p2" r="${f2(6 * U)}"/><circle class="it2-hq-o" r="${f2(4.4 * U)}" style="stroke-width:${f2(2.2 * U)}"/><circle class="it2-hq-c" r="${f2(1.5 * U)}"/>
+      <g class="it2-hq" style="transform:translate(${f1(ox)}px,${f1(oy)}px) scale(var(--iz, 1))"><circle class="it2-hq-p" r="${f2(6 * U)}"/><circle class="it2-hq-p p2" r="${f2(6 * U)}"/><circle class="it2-hq-o" r="${f2(4.4 * U)}" style="stroke-width:${f2(2.2 * U)}"/><circle class="it2-hq-c" r="${f2(1.5 * U)}"/>
         <text class="it2-hq-t" x="${f2(-7.5 * U)}" y="${f2(1.2 * U)}" style="font-size:${f2(8.5 * U)}px">PADOVA</text><text class="it2-hq-s" x="${f2(-7.5 * U)}" y="${f2(8.6 * U)}" style="font-size:${f2(5.4 * U)}px">partenza</text></g>
     </svg>`;
     const scene = `<div class="it2"><div class="it2-tilt"><div class="it2-stage">${mapSvg}</div></div>
@@ -276,21 +276,65 @@
     // mappa: zoom, spostamento, vista 2D/3D, evidenziazione delle rotte
     const it2 = box && box.querySelector('.it2');
     if (it2) {
-      const stage = it2.querySelector('.it2-stage'), svg = it2.querySelector('.it2-dyn');
-      const S = { z: 1, x: 0, y: 0 };
-      const apply = (smooth) => { stage.classList.toggle('smooth', !!smooth); stage.style.transform = `translate3d(${S.x.toFixed(1)}px, ${S.y.toFixed(1)}px, 0) scale(${S.z.toFixed(3)})`; it2.classList.toggle('zoomed', S.z > 1.01); };
-      const clamp = () => { const w = it2.clientWidth, h = it2.clientHeight, mx = w * (S.z - 1) / 2 + w * .15, my = h * (S.z - 1) / 2 + h * .15; S.x = Math.max(-mx, Math.min(mx, S.x)); S.y = Math.max(-my, Math.min(my, S.y)); };
-      const zoomTo = (z, cx = 0, cy = 0) => { const nz = Math.max(1, Math.min(4, z)), f = nz / S.z; S.x = cx - (cx - S.x) * f; S.y = cy - (cy - S.y) * f; S.z = nz; if (nz === 1) { S.x = 0; S.y = 0; } clamp(); apply(true); };
-      it2.querySelectorAll('[data-it2z]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const k = b.dataset.it2z; if (k === 'fit') { S.z = 1; S.x = 0; S.y = 0; apply(true); } else zoomTo(S.z * (k === 'in' ? 1.6 : 1 / 1.6)); }));
+      const svg = it2.querySelector('.it2-dyn'), landSvg = it2.querySelector('.it2-svg:not(.it2-dyn)');
+      // zoom vettoriale: durante il movimento la sagoma scorre come livello grafico (fluido),
+      // a movimento finito viene ridisegnata alla risoluzione giusta (nitida); punti e nomi restano sempre nitidi
+      const vb0 = landSvg.viewBox.baseVal, B = { x: vb0.x, y: vb0.y, w: vb0.width, h: vb0.height };
+      let A = { ...B }, C = { ...B }, anim = 0, commitT = 0;
+      const setVB = (el, v) => el.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
+      // la sagoma è disegnata con un margine (3× l'area visibile): trascinando o allontanando non compaiono bordi vuoti
+      const setLand = v => setVB(landSvg, { x: v.x - v.w, y: v.y - v.h, w: v.w * 3, h: v.h * 3 });
+      setLand(C);
+      const clampV = v => { const w = Math.max(B.w / 8, Math.min(B.w, v.w)), h = w * B.h / B.w, mx = w * .35, my = h * .35; return { w, h, x: Math.max(B.x - mx, Math.min(B.x + B.w - w + mx, v.x)), y: Math.max(B.y - my, Math.min(B.y + B.h - h + my, v.y)) }; };
+      const draw = () => {
+        const iz = (A.w / B.w).toFixed(4); setVB(svg, A); svg.style.setProperty('--iz', iz);
+        const W = it2.clientWidth, Hh = it2.clientHeight, sc = C.w / A.w, tx = (C.x - A.x - C.w) * W / A.w + W, ty = (C.y - A.y - C.h) * Hh / A.h + Hh;
+        landSvg.style.transform = Math.abs(sc - 1) < 1e-4 && Math.abs(tx) < .05 && Math.abs(ty) < .05 ? '' : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(5)})`;
+        it2.classList.toggle('zoomed', A.w < B.w * .99);
+      };
+      // confini ad altissima definizione: si caricano solo quando si ingrandisce
+      // due livelli di dettaglio: normale per la vista intera, altissimo (caricato solo se serve) quando si ingrandisce
+      const geo = { base: { all: landSvg.querySelector('.it2-fill').getAttribute('d'), regs: [...landSvg.querySelector('.it2-regs').children].map(x => x.getAttribute('d')) }, hd: null }; let geoNow = 'base', hd = 0;
+      const useGeo = k => { const G = geo[k]; if (!G || geoNow === k) return; geoNow = k; ['.it2-edge', '.it2-fill'].forEach(sel => landSvg.querySelector(sel).setAttribute('d', G.all)); landSvg.querySelectorAll('.it2-shadow path').forEach(x => x.setAttribute('d', G.all)); [...landSvg.querySelector('.it2-regs').children].forEach((x, i) => { if (G.regs[i]) x.setAttribute('d', G.regs[i]); }); };
+      const loadHD = () => { if (hd) return; hd = 1; fetch('italia-hd.json?v=1').then(r => r.json()).then(R => { geo.hd = { all: R.map(r => r.d).join(''), regs: R.map(r => r.d) }; if (document.contains(landSvg) && C.w < B.w / 1.6) useGeo('hd'); }).catch(() => { hd = 0; }); };
+      const commit = () => { clearTimeout(commitT); commitT = setTimeout(() => { if (anim) return; C = { ...A }; if (C.w < B.w / 1.6) { loadHD(); useGeo('hd'); } else useGeo('base'); setLand(C); landSvg.style.setProperty('--iz', (C.w / B.w).toFixed(4)); landSvg.style.transform = ''; it2.classList.remove('moving'); }, 90); };
+      const go = (to, ms = 650) => {
+        cancelAnimationFrame(anim); const from = { ...A }, T = clampV(to); let t0 = 0; it2.classList.add('moving');
+        // allontanamento forte: la sagoma si prepara già sull'inquadratura finale (poi si vede nitida appena arriva)
+        if (T.w > C.w * 2.2) { C = { ...T }; if (C.w >= B.w / 1.6) useGeo('base'); setLand(C); landSvg.style.setProperty('--iz', (C.w / B.w).toFixed(4)); }
+        if (reduce) ms = 1;
+        const step = now => { if (!t0) t0 = now; const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 4);
+          // interpolazione «logaritmica» della scala: lo zoom appare costante, senza accelerazioni strane
+          const w = Math.exp(Math.log(from.w) + (Math.log(T.w) - Math.log(from.w)) * e), f = (from.w - w) / ((from.w - T.w) || 1);
+          A = { w, h: w * B.h / B.w, x: from.x + (T.x - from.x) * (Math.abs(from.w - T.w) > 1e-6 ? f : e), y: from.y + (T.y - from.y) * (Math.abs(from.w - T.w) > 1e-6 ? f : e) };
+          draw(); if (t < 1) anim = requestAnimationFrame(step); else { anim = 0; A = T; draw(); commit(); } };
+        anim = requestAnimationFrame(step);
+      };
+      const toUser = (cx, cy) => { const r = it2.getBoundingClientRect(); return { ux: A.x + (cx - r.left) / r.width * A.w, uy: A.y + (cy - r.top) / r.height * A.h, fx: (cx - r.left) / r.width, fy: (cy - r.top) / r.height }; };
+      const zoomAt = (factor, cx, cy, ms) => { const r = it2.getBoundingClientRect(); if (cx == null) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; } const p = toUser(cx, cy), w = Math.max(B.w / 8, Math.min(B.w, A.w / factor)); go({ w, h: w * B.h / B.w, x: p.ux - p.fx * w, y: p.uy - p.fy * w * B.h / B.w }, ms); };
+      it2.querySelectorAll('[data-it2z]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const k = b.dataset.it2z; if (k === 'fit') go({ ...B }, 800); else zoomAt(k === 'in' ? 1.7 : 1 / 1.7); }));
       it2.querySelectorAll('[data-it2m]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const d3 = b.dataset.it2m === '3d'; it2.classList.toggle('d3', d3); it2.querySelectorAll('[data-it2m]').forEach(x => x.classList.toggle('on', x === b)); }));
-      it2.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const r = it2.getBoundingClientRect(); zoomTo(S.z * (e.deltaY < 0 ? 1.25 : .8), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); }, { passive: false });
-      it2.addEventListener('dblclick', e => { if (e.target.closest('.it2-ctl')) return; const r = it2.getBoundingClientRect(); zoomTo(S.z * 1.8, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); });
-      let drag = null, moved = false, raf = 0;
-      it2.addEventListener('pointerdown', e => { if (e.button || e.target.closest('.it2-ctl') || S.z <= 1.01) return; drag = { px: e.clientX, py: e.clientY, x: S.x, y: S.y, id: e.pointerId }; moved = false; });
-      it2.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.px, dy = e.clientY - drag.py; if (!moved && Math.hypot(dx, dy) < 4) return; if (!moved) { moved = true; it2.setPointerCapture(e.pointerId); it2.classList.add('dragging'); } S.x = drag.x + dx; S.y = drag.y + dy; clamp(); if (!raf) raf = requestAnimationFrame(() => { raf = 0; apply(false); }); });
-      const end = () => { if (!drag) return; drag = null; it2.classList.remove('dragging'); };
-      it2.addEventListener('pointerup', end); it2.addEventListener('pointercancel', end);
+      let wheelAcc = 0, wheelT = 0;
+      it2.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); wheelAcc += e.deltaY; const cx = e.clientX, cy = e.clientY; cancelAnimationFrame(wheelT); wheelT = requestAnimationFrame(() => { const f = Math.exp(-wheelAcc * .0022); wheelAcc = 0; zoomAt(f, cx, cy, 220); }); }, { passive: false });
+      it2.addEventListener('dblclick', e => { if (e.target.closest('.it2-ctl')) return; zoomAt(2, e.clientX, e.clientY); });
+      // trascinamento e zoom con due dita
+      const P = new Map(); let start = null, moved = false;
+      const snap = () => { const v = [...P.values()]; const c = v.reduce((a, p) => ({ x: a.x + p.x / v.length, y: a.y + p.y / v.length }), { x: 0, y: 0 }); const d = v.length > 1 ? Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) : 0; return { c, d, A: { ...A }, u: toUser(c.x, c.y) }; };
+      it2.addEventListener('pointerdown', e => { if (e.button || e.target.closest('.it2-ctl')) return; if (e.pointerType === 'mouse' && !it2.classList.contains('zoomed')) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = snap(); moved = false; });
+      it2.addEventListener('pointermove', e => {
+        if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); const s2 = snap();
+        if (!moved && Math.hypot(s2.c.x - start.c.x, s2.c.y - start.c.y) < 4 && !(P.size > 1 && Math.abs(s2.d - start.d) > 4)) return;
+        if (P.size === 1 && !it2.classList.contains('zoomed')) return;
+        if (!moved) { moved = true; try { it2.setPointerCapture(e.pointerId); } catch { } it2.classList.add('dragging', 'moving'); cancelAnimationFrame(anim); anim = 0; }
+        const r = it2.getBoundingClientRect(), w = P.size > 1 && start.d ? Math.max(B.w / 8, Math.min(B.w, start.A.w * start.d / s2.d)) : start.A.w, h = w * B.h / B.w;
+        A = clampV({ w, h, x: start.u.ux - (s2.c.x - r.left) / r.width * w, y: start.u.uy - (s2.c.y - r.top) / r.height * h });
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
+      });
+      let raf = 0;
+      const up = e => { if (!P.delete(e.pointerId)) return; if (P.size) { start = snap(); return; } it2.classList.remove('dragging'); if (moved) commit(); };
+      it2.addEventListener('pointerup', up); it2.addEventListener('pointercancel', up);
       it2.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+      new ResizeObserver(() => { if (!anim) { draw(); commit(); } }).observe(it2);
       // passando su un piazzale: la sua rotta in evidenza, le altre si attenuano
       const focus = n => { svg.classList.toggle('focus', !!n); svg.querySelectorAll('.it2-arc, .it2-pin, .it2-lbl').forEach(x => x.classList.toggle('on', !!n && (x.dataset.pz || x.dataset.mpz) === n)); };
       svg.addEventListener('pointerover', e => { const g = e.target.closest('.it2-pin'); focus(g ? g.dataset.mpz : ''); });
