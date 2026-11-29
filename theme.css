@@ -705,7 +705,7 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 .btn:active, .tool:active, .nav-tab:active, .kp:active, .hm:active, .mr:active, .trv:active, .fd:active, .todo:active { transform: scale(.975) !important; transition-duration: .08s !important; }
 /* barra di avanzamento dello scorrimento (calcolata dal browser, fuori dal codice) */
 @supports (animation-timeline: scroll()) {
-  .main::before { content: ''; position: fixed; left: 0; top: 0; z-index: 70; width: 100%; height: 2.5px; pointer-events: none; transform-origin: 0 50%;
+  html::before { content: ''; position: fixed; left: 0; top: 0; z-index: 70; width: 100%; height: 2.5px; pointer-events: none; transform-origin: 0 50%;
     background: linear-gradient(90deg, #3fc4ae, var(--accent)); animation: scrollBar linear both; animation-timeline: scroll(root); }
   @keyframes scrollBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 }
@@ -715,7 +715,7 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 [data-vt="back"]::view-transition-old(root) { animation-name: vtOutB; } [data-vt="back"]::view-transition-new(root) { animation-name: vtInB; }
 @keyframes vtOutF { to { opacity: 0; transform: translate3d(-18px, 0, 0); } } @keyframes vtInF { from { opacity: 0; transform: translate3d(28px, 0, 0); } }
 @keyframes vtOutB { to { opacity: 0; transform: translate3d(18px, 0, 0); } } @keyframes vtInB { from { opacity: 0; transform: translate3d(-28px, 0, 0); } }
-@media (prefers-reduced-motion: reduce) { .kp::after, .hm::after, .main::before { display: none; } .go .kp-viz i, .go .kp-viz em { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .kp::after, .hm::after, html::before { display: none; } .go .kp-viz i, .go .kp-viz em { animation: none !important; } }
 
 /* ================= mappa 3D ================= */
 .mapbox.m3box { aspect-ratio: var(--ar) !important; background: radial-gradient(120% 95% at 50% 18%, #fbfdfd 0, #e6eef0 55%, #d5e0e3 100%); border: 1px solid rgba(255, 255, 255, .9);
@@ -913,3 +913,10 @@ button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color
 .it2-shadow path { fill: #25406f; opacity: .06; }
 .it2-shadow path:first-child { opacity: .03; }
 .it2-stage > .it2-svg:not(.it2-dyn) { will-change: transform; }
+/* cambio pagina senza «view transition»: la nuova pagina entra con dissolvenza e piccolo scorrimento */
+.topbar, .nav { view-transition-name: none !important; }
+.main.pg-in { animation: pgIn .42s cubic-bezier(.16, 1, .3, 1) both; }
+.main.pg-in.pg-back { animation-name: pgInB; }
+@keyframes pgIn { from { opacity: 0; transform: translate3d(26px, 0, 0); } }
+@keyframes pgInB { from { opacity: 0; transform: translate3d(-26px, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .main.pg-in { animation: none; } }

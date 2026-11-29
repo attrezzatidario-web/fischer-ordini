@@ -363,10 +363,12 @@
       app.innerHTML = html;
       app.querySelectorAll('.ol > .or').forEach((r, i) => r.style.setProperty('--n', i));
     };
-    if (changed && app.dataset.k && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (changed && app.dataset.k && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const rank = k => k === 'pan' ? 0 : k === 'ord' ? 1 : k === 'ddt' ? 2 : 3;
       document.documentElement.dataset.vt = rank(key) >= rank(app.dataset.k) ? 'fwd' : 'back';
-      document.startViewTransition(() => { paint(); after(); }); return;
+      // ingresso della nuova pagina con un'animazione propria (le «view transition» del browser su alcuni PC fanno un lampo nero)
+      paint(); after(); app.classList.remove('pg-in', 'pg-back'); void app.offsetWidth; app.classList.add('pg-in'); if (document.documentElement.dataset.vt === 'back') app.classList.add('pg-back');
+      clearTimeout(app.__pg); app.__pg = setTimeout(() => app.classList.remove('pg-in', 'pg-back'), 600); return;
     }
     paint();
     after();
