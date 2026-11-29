@@ -28,13 +28,17 @@ function doPost(e) {
 function esegui(q) {
   if (q.action === 'ping') return { ok: true };
   if (q.action === 'track') return { ok: true, info: leggiTracciamento(String(q.url || '')) };
+  // lettura: non aspetta il blocco (prima poteva restare in coda dietro all'aggiornamento dei tracciamenti e scadere)
+  if (q.action === 'list') return { ok: true, docs: elenco() };
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (q.action === 'aggiorna') {
+    // se un altro aggiornamento è già in corso (quello automatico o un collega) non serve farne un secondo
+    if (!lock.tryLock(500)) return { ok: true, n: 0, occupato: true };
+  } else lock.waitLock(28000);
   try {
-    if (q.action === 'list') return { ok: true, docs: elenco() };
-    if (q.action === 'save') { (q.docs || []).forEach(salva); return { ok: true }; }
-    if (q.action === 'delete') { elimina(String(q.id || '')); return { ok: true }; }
-    if (q.action === 'aggiorna') return { ok: true, n: aggiornaTracciamenti(true) };
+    if (q.action === 'save') { (q.docs || []).forEach(salva); SpreadsheetApp.flush(); return { ok: true }; }
+    if (q.action === 'delete') { elimina(String(q.id || '')); SpreadsheetApp.flush(); return { ok: true }; }
+    if (q.action === 'aggiorna') { const n = aggiornaTracciamenti(true); SpreadsheetApp.flush(); return { ok: true, n: n }; }
     if (q.action === 'pdf') return { ok: true, url: archiviaPdf(String(q.name || 'documento.pdf'), String(q.data || '')) };
   } finally {
     lock.releaseLock();
@@ -291,7 +295,7 @@ function salvaDati(x) {
 function aggiornaOgniOra() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
-  try { aggiornaTracciamenti(false); } finally { lock.releaseLock(); }
+  try { aggiornaTracciamenti(false); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
 }
 function attivaAggiornamenti() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (/^aggiorna/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t); });

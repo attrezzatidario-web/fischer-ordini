@@ -668,3 +668,51 @@ body.dragging .dz-ic { animation: dzBob 1.2s var(--ease) infinite alternate; }
 /* telefono: la scheda mappa si allunga per contenere numeri, mappa intera e legenda */
 @media (max-width: 560px) { .mapbox { height: auto !important; width: 100%; aspect-ratio: auto !important; } .mapbox .map3d { aspect-ratio: 226 / 214; height: auto; } }
 @media (max-width: 980px) { .nav::before { background: rgba(48, 38, 29, .94) !important; } }
+
+/* ================= schede numeriche: nuovi grafici ================= */
+.kp { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; isolation: isolate; }
+.kp > small, .kp > b, .kp > .kp-s { display: block; }
+.kp-viz { margin-top: auto; padding-top: 14px; display: grid; grid-template-rows: 40px auto; align-content: end; column-gap: 4px; row-gap: 7px; align-items: end; }
+.kp-viz em { grid-column: 1 / -1; font-style: normal; font-size: 11.5px; font-weight: 500; color: var(--ink-3, rgba(40, 30, 20, .5)); letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
+.kp-viz.kbars { grid-template-columns: repeat(8, 1fr); }
+.kp-viz.kbars i { height: max(4px, calc(40px * var(--f, 0))); align-self: end; border-radius: 5px 5px 2px 2px; background: rgba(20, 145, 127, .2); transform-origin: 50% 100%; transition: background-color .2s, transform .35s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
+.kp-viz.kbars i.zero { background: rgba(40, 30, 20, .08); }
+.kp-viz.kbars i.now { background: linear-gradient(180deg, #3fc4ae, var(--accent)); box-shadow: 0 6px 14px -6px rgba(20, 145, 127, .7); }
+.kp.blue .kp-viz.kbars i:not(.zero):not(.now) { background: rgba(20, 145, 127, .2); }
+.kp-viz.kbars i.hot { background: var(--accent); transform: scaleY(1.08); }
+.kp-viz.segs { grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr)); column-gap: 3px; }
+.kp-viz.segs i { height: 10px; align-self: end; border-radius: 3px; background: rgba(40, 30, 20, .08); transform-origin: 0 50%; }
+.kp-viz.segs i.on { background: var(--seg, var(--accent)); }
+.kp.bad { --seg: var(--danger); } .kp.warn { --seg: var(--warn); } .kp.good { --seg: var(--ok); }
+/* entrata: colonne che crescono una dopo l'altra, segmenti che si accendono in sequenza */
+.go .kp-viz.kbars i { animation: colUp .9s var(--e-out, cubic-bezier(.16, 1, .3, 1)) backwards; animation-delay: calc(.35s + var(--i) * 55ms); }
+@keyframes colUp { from { transform: scaleY(0); } }
+.go .kp-viz.segs i.on { animation: segOn .5s var(--e-out, cubic-bezier(.16, 1, .3, 1)) backwards; animation-delay: calc(.45s + var(--i) * 45ms); }
+@keyframes segOn { from { transform: scaleX(0); opacity: 0; } }
+.go .kp-viz em { animation: fadeIn .6s ease .9s backwards; }
+
+/* ================= movimento: rifiniture ================= */
+/* luce che segue il puntatore sulle schede (si sposta soltanto: nessun ridisegno) */
+.kp::after, .hm::after { content: ''; position: absolute; z-index: -1; left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 65%); opacity: 0;
+  transform: translate3d(calc(var(--mx, 50%) - 130px), calc(var(--my, 50%) - 130px), 0); transition: opacity .35s ease; }
+.hm { overflow: hidden; } .hm::after { background: radial-gradient(circle, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 65%); }
+@media (hover: hover) { .kp:hover::after, .hm:hover::after { opacity: 1; } }
+.kp-i { transition: transform .45s var(--spring, cubic-bezier(.3, 1.4, .5, 1)); }
+.kp:hover .kp-i { transform: rotate(-8deg) scale(1.08); }
+/* pressione: ogni pulsante risponde al tocco */
+button, .btn, .kp, .hm, .or, .mr, .trv, .fd, .todo { -webkit-tap-highlight-color: transparent; }
+.btn:active, .tool:active, .nav-tab:active, .kp:active, .hm:active, .mr:active, .trv:active, .fd:active, .todo:active { transform: scale(.975) !important; transition-duration: .08s !important; }
+/* barra di avanzamento dello scorrimento (calcolata dal browser, fuori dal codice) */
+@supports (animation-timeline: scroll()) {
+  .main::before { content: ''; position: fixed; left: 0; top: 0; z-index: 70; width: 100%; height: 2.5px; pointer-events: none; transform-origin: 0 50%;
+    background: linear-gradient(90deg, #3fc4ae, var(--accent)); animation: scrollBar linear both; animation-timeline: scroll(root); }
+  @keyframes scrollBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+/* cambio pagina con direzione: avanti scorre da destra, indietro da sinistra */
+::view-transition-old(root) { animation: vtOutF .2s cubic-bezier(.4, 0, 1, 1) both; }
+::view-transition-new(root) { animation: vtInF .38s cubic-bezier(.16, 1, .3, 1) both; }
+[data-vt="back"]::view-transition-old(root) { animation-name: vtOutB; } [data-vt="back"]::view-transition-new(root) { animation-name: vtInB; }
+@keyframes vtOutF { to { opacity: 0; transform: translate3d(-18px, 0, 0); } } @keyframes vtInF { from { opacity: 0; transform: translate3d(28px, 0, 0); } }
+@keyframes vtOutB { to { opacity: 0; transform: translate3d(18px, 0, 0); } } @keyframes vtInB { from { opacity: 0; transform: translate3d(-28px, 0, 0); } }
+@media (prefers-reduced-motion: reduce) { .kp::after, .hm::after, .main::before { display: none; } .go .kp-viz i, .go .kp-viz em { animation: none !important; } }

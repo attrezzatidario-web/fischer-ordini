@@ -70,17 +70,21 @@
         <div class="stack-val" data-cents="${impAperto}">${cents(impAperto)}<span class="cur"> €</span></div>
         <div class="stack-pill">${ico('box')}${num(pzArrivo)} pezzi in arrivo</div>
         <p class="stack-sub">${num(act.length)} ${act.length === 1 ? 'ordine aperto' : 'ordini aperti'} · puntualità ${punt == null ? '—' : punt + '%'}</p></div></div></section>`;
-    const spark = vals => { const m = Math.max(1, ...vals), pts = vals.map((v, i) => [i * 100 / (vals.length - 1), 26 - v / m * 22]); const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''); return `<svg class="kp-sp" viewBox="0 0 100 28" preserveAspectRatio="none"><path class="kp-spa" d="${d}L100 28L0 28Z"/><path class="kp-spl" d="${d}" pathLength="1"/><circle cx="100" cy="${pts[pts.length - 1][1].toFixed(1)}" r="2.2"/></svg>`; };
-    const kpi = (cls, ic, l, n, s, go, pct, sp) => `<button type="button" class="kp ${cls} rv" data-go="${go}"><span class="kp-i">${ico(ic)}</span><small>${l}</small><b data-count="${n}">${num(n)}</b><span class="kp-s">${s}</span>${sp ? spark(sp) : pct != null ? `<i class="kp-bar"><i style="--w:${Math.max(0, Math.min(100, pct))}%"></i></i>` : ''}</button>`;
+    // grafici delle schede: colonne settimanali oppure segmenti «quanti su quanti»
+    const wkLbl = k => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - (7 - k) * 7); return k === 7 ? 'questa settimana' : `sett. del ${d.getDate()} ${['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'][d.getMonth()]}`; };
+    const kBars = (vals, what) => { const m = Math.max(1, ...vals), t = vals.reduce((a, b) => a + b, 0); return `<span class="kp-viz kbars" aria-label="ultime 8 settimane">${vals.map((v, i) => `<i class="${i === vals.length - 1 ? 'now' : ''}${v ? '' : ' zero'}" style="--f:${v ? Math.max(.14, v / m).toFixed(2) : 0};--i:${i}" data-t="${wkLbl(i)} · ${v} ${v === 1 ? what[0] : what[1]}"></i>`).join('')}<em>${t ? `${num(t)} in 8 sett.` : 'nessuno in 8 sett.'}</em></span>`; };
+    const segs = (n, tot, unit) => { const T = Math.max(tot, n), S = Math.min(T, 14) || 1, f = T ? Math.round(n / T * S) : 0; return `<span class="kp-viz segs" style="--n:${S}">${Array.from({ length: S }, (_, i) => `<i class="${i < f ? 'on' : ''}" style="--i:${i}"></i>`).join('')}<em>${T ? `${num(n)} su ${num(T)} ${unit}` : 'nessun dato'}</em></span>`; };
+    const kpi = (cls, ic, l, n, s, go, viz) => `<button type="button" class="kp ${cls} rv" data-go="${go}"><span class="kp-i">${ico(ic)}</span><small>${l}</small><b data-count="${n}">${num(n)}</b><span class="kp-s">${s}</span>${viz}</button>`;
     const inCons = act.filter(o => o.stato === 'spedito');
+    const dAct = D.filter(d => H.tkIdx(d) < 4 && (!H.ordOf(d) || H.open(H.ordOf(d))));
     const wkSeries = (list, field) => { const base = new Date(now); base.setHours(12, 0, 0, 0); base.setDate(base.getDate() - ((base.getDay() + 6) % 7)); const out = Array(8).fill(0); list.forEach(x => { if (!x[field]) return; const d = new Date(x[field] + 'T12:00:00'); const diff = Math.round((base - d) / 864e5); const w = 7 - Math.floor((diff + 6) / 7); if (w >= 0 && w < 8) out[w]++; }); return out; };
     const kpis = `<div class="kps">
-      ${kpi('', 'box', 'Ordini aperti', act.length, `${num(O.length)} in totale`, 'ord:aperti', null, wkSeries(O, 'data'))}
-      ${kpi('blue', 'truck', 'In viaggio', viaggio.length, `${num(inCons.length)} ${inCons.length === 1 ? 'ordine' : 'ordini'} in consegna`, 'ddt:viaggio', null, wkSeries(D, 'data'))}
-      ${kpi(part.length ? 'warn' : 'good', 'split', 'Spediti in parte', part.length, part.length ? 'manca ancora merce' : 'nessuno', 'ord:parte')}
-      ${kpi(lt.length ? 'bad' : 'good', 'clock', 'In ritardo', lt.length, lt.length ? 'oltre la data prevista' : 'tutti in tempo', 'ord:ritardo')}
-      ${kpi(dx.length ? 'warn' : 'good', 'doc', 'DDT senza conferma', dx.length, dx.length ? 'carica la conferma' : 'tutti collegati', 'ddt:senza')}
-      ${kpi(notrk.length ? 'warn' : 'good', 'link', 'Senza tracciamento', notrk.length, notrk.length ? 'incolla il link' : 'tutti con link', 'ddt:notrk')}
+      ${kpi('', 'box', 'Ordini aperti', act.length, `${num(O.length)} in totale`, 'ord:aperti', kBars(wkSeries(O, 'data'), ['ordine', 'ordini']))}
+      ${kpi('blue', 'truck', 'In viaggio', viaggio.length, `${num(inCons.length)} ${inCons.length === 1 ? 'ordine' : 'ordini'} in consegna`, 'ddt:viaggio', kBars(wkSeries(D, 'data'), ['DDT', 'DDT']))}
+      ${kpi(part.length ? 'warn' : 'good', 'split', 'Spediti in parte', part.length, part.length ? 'manca ancora merce' : 'nessuno', 'ord:parte', segs(part.length, act.length, 'aperti'))}
+      ${kpi(lt.length ? 'bad' : 'good', 'clock', 'In ritardo', lt.length, lt.length ? 'oltre la data prevista' : 'tutti in tempo', 'ord:ritardo', segs(lt.length, act.length, 'aperti'))}
+      ${kpi(dx.length ? 'warn' : 'good', 'doc', 'DDT senza conferma', dx.length, dx.length ? 'carica la conferma' : 'tutti collegati', 'ddt:senza', segs(dx.length, D.length, 'DDT'))}
+      ${kpi(notrk.length ? 'warn' : 'good', 'link', 'Senza tracciamento', notrk.length, notrk.length ? 'incolla il link' : 'tutti con link', 'ddt:notrk', segs(notrk.length, dAct.length, 'DDT attivi'))}
     </div>`;
 
     // piazzali sulla mappa
@@ -222,6 +226,19 @@
       }, { threshold: .14, rootMargin: '0px 0px -5% 0px' });
       pan.querySelectorAll('.hero, .rv').forEach(x => io.observe(x));
     } else pan.classList.add('still');
+    // schede: luce che segue il puntatore (solo spostamenti, nessun ridisegno) e didascalia delle colonne
+    if (matchMedia('(hover: hover)').matches) {
+      let raf = 0, last = null;
+      pan.addEventListener('pointermove', e => {
+        const c = e.target.closest('.kp, .hm'); if (!c) return; last = [c, e.clientX, e.clientY];
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; const [el, x, y] = last, r = el.getBoundingClientRect(); el.style.setProperty('--mx', `${(x - r.left).toFixed(0)}px`); el.style.setProperty('--my', `${(y - r.top).toFixed(0)}px`); });
+      }, { passive: true });
+    }
+    pan.querySelectorAll('.kp-viz.kbars').forEach(v => {
+      const em = v.querySelector('em'), def = em.textContent;
+      v.addEventListener('pointerover', e => { const i = e.target.closest('i[data-t]'); if (!i) return; v.querySelectorAll('i.hot').forEach(x => x.classList.remove('hot')); i.classList.add('hot'); em.textContent = i.dataset.t; });
+      v.addEventListener('pointerleave', () => { v.querySelectorAll('i.hot').forEach(x => x.classList.remove('hot')); em.textContent = def; });
+    });
     // animazioni continue solo quando si vedono (risparmia lavoro e scatti)
     const ovs = [...pan.querySelectorAll('.itmap.ov')];
     if (ovs.length) {

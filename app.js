@@ -38,16 +38,20 @@
   }
   const Store = {
     async load() {
-      if (mode() === 'google') return (await post('list')).docs || [];
+      if (mode() === 'google') {
+        // il Google Foglio a volte risponde lento o con un errore momentaneo: riprova prima di arrendersi
+        let err; for (const wait of [0, 1200, 3500, 8000]) { if (wait) await new Promise(r => setTimeout(r, wait)); try { const j = await post('list'); if (!Array.isArray(j.docs)) throw new Error('elenco non valido'); return j.docs; } catch (e) { err = e; } }
+        throw err;
+      }
       if (mode() === 'prova') return LS.get('fo_docs', []);
       return [];
     },
     async save(docs) {
-      if (mode() === 'google') return post('save', { docs: docs.map(d => ({ id: d.id, tipo: d.tipo, cols: cols(d), dati: JSON.stringify(d) })) });
+      if (mode() === 'google') { const r = await post('save', { docs: docs.map(d => ({ id: d.id, tipo: d.tipo, cols: cols(d), dati: JSON.stringify(d) })) }); const t = Date.now(); docs.forEach(d => { const m = TOUCH.get(d.id); if (m) m.ok = t; }); return r; }
       const all = new Map(LS.get('fo_docs', []).map(d => [d.id, d])); docs.forEach(d => all.set(d.id, d)); LS.set('fo_docs', [...all.values()]);
     },
     async del(id) {
-      if (mode() === 'google') return post('delete', { id });
+      if (mode() === 'google') { const r = await post('delete', { id }); const m = TOUCH.get(id); if (m) m.ok = Date.now(); return r; }
       LS.set('fo_docs', LS.get('fo_docs', []).filter(d => d.id !== id));
     },
     async track(url) {
@@ -72,6 +76,18 @@
 
   /* ---------- dati in memoria e collegamenti ---------- */
   let DOCS = new Map();
+  // modifiche fatte qui non ancora confermate dal Google Foglio: non vanno perse quando arriva un elenco letto prima
+  const TOUCH = new Map(); const mark = id => TOUCH.set(id, { t: Date.now(), ok: 0 });
+  const CACHE = 'fo_cache';
+  function applyList(list, t0) {
+    const M = new Map(list.filter(d => d && d.id && Array.isArray(d.righe)).map(d => [d.id, d]));
+    TOUCH.forEach((m, id) => { if (m.ok && m.ok < t0 - 2000) { TOUCH.delete(id); return; } if (DOCS.has(id)) M.set(id, DOCS.get(id)); else M.delete(id); });
+    DOCS = M; V.loadedAt = Date.now();
+    if (mode() === 'google') try { localStorage.setItem(CACHE, JSON.stringify({ k: cfg.key.slice(-6), t: Date.now(), docs: [...M.values()] })); } catch { }
+  }
+  async function reload(quiet) {
+    const t0 = Date.now(); const list = await Store.load(); applyList(list, t0); const w = (V.introAt || 0) + 2600 - Date.now(); if (w > 0) setTimeout(() => render(), w); else render();
+  }
   const orders = () => [...DOCS.values()].filter(d => d.tipo === 'ordine').sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(b.num).localeCompare(String(a.num)));
   const ddts = () => [...DOCS.values()].filter(d => d.tipo === 'ddt').sort((a, b) => String(b.data).localeCompare(String(a.data)) || String(b.num).localeCompare(String(a.num)));
   const ordOf = d => d && d.ord ? DOCS.get('o' + d.ord) || null : null;
@@ -307,7 +323,7 @@
   }
   async function refreshAll(force) {
     if (mode() !== 'google') return;
-    try { await Store.refresh(); const docs = await Store.load(); DOCS = new Map(docs.filter(d => d && d.id && Array.isArray(d.righe)).map(d => [d.id, d])); render(); }
+    try { await Store.refresh(); await reload(true); }
     catch (e) { if (force) toast('Aggiornamento non riuscito: ' + e.message); }
   }
 
@@ -339,12 +355,19 @@
     const q = $('#q'); if (q && document.activeElement !== q && q.value !== V.q) q.value = V.q;
     const app = $('#app'), key = (doc ? doc.id : V.tab);
     const changed = app.dataset.k !== key;
+    const html = `${pageHead(doc)}${body}`;
+    // stessi dati, stessa pagina (es. aggiornamento in sottofondo): nessun ridisegno, nessuno scatto
+    if (!changed && app.__h === html) return;
     const paint = () => {
-      app.classList.toggle('settled', !changed); app.dataset.k = key;
-      app.innerHTML = `${pageHead(doc)}${body}`;
+      app.classList.toggle('settled', !changed); app.dataset.k = key; app.__h = html;
+      app.innerHTML = html;
       app.querySelectorAll('.ol > .or').forEach((r, i) => r.style.setProperty('--n', i));
     };
-    if (changed && app.dataset.k && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.startViewTransition(() => { paint(); after(); }); return; }
+    if (changed && app.dataset.k && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const rank = k => k === 'pan' ? 0 : k === 'ord' ? 1 : k === 'ddt' ? 2 : 3;
+      document.documentElement.dataset.vt = rank(key) >= rank(app.dataset.k) ? 'fwd' : 'back';
+      document.startViewTransition(() => { paint(); after(); }); return;
+    }
     paint();
     after();
   }
@@ -352,7 +375,7 @@
     const app = $('#app'), doc = V.open && DOCS.get(V.open);
     navSync(true);
     app.querySelectorAll('table.mx').forEach(t => { const H = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (H[i]) td.dataset.label = H[i]; })); });
-    if (!doc && V.tab === 'pan') { FPAN.after(app, V.anim, { eur, num, esc }); V.anim = false; V.seen = true; }
+    if (!doc && V.tab === 'pan') { if (V.anim) V.introAt = Date.now(); FPAN.after(app, V.anim, { eur, num, esc }); V.anim = false; V.seen = true; }
   }
   addEventListener('resize', () => navSync(false));
 
@@ -360,7 +383,7 @@
   let tT;
   function toast(m) {
     const o = $('.toast'); if (o) o.remove();
-    const t = document.createElement('div'); t.className = 'toast' + (/^(Non |Problemi|Lettura non|Accesso non|Dati non|Aggiornamento non|Il link deve|Si possono|Collega prima|L'indirizzo)/.test(m) ? ' err' : ''); t.textContent = m; document.body.appendChild(t);
+    const t = document.createElement('div'); t.className = 'toast' + (/^(Google Foglio lento|Il Google Foglio non|Non |Problemi|Lettura non|Accesso non|Dati non|Aggiornamento non|Il link deve|Si possono|Collega prima|L'indirizzo)/.test(m) ? ' err' : ''); t.textContent = m; document.body.appendChild(t);
     clearTimeout(tT); tT = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 4200);
   }
   function busy(m) {
@@ -372,7 +395,7 @@
 
   /* ---------- salvataggio ---------- */
   async function save(docs, msg, later) {
-    docs.forEach(d => DOCS.set(d.id, d)); if (later) setTimeout(() => { const a = document.activeElement; if (!a || !a.closest('[data-tku]')) render(); }, 400); else render();
+    docs.forEach(d => { DOCS.set(d.id, d); mark(d.id); }); if (later) setTimeout(() => { const a = document.activeElement; if (!a || !a.closest('[data-tku]')) render(); }, 400); else render();
     try { await Store.save(docs); if (msg) toast(msg); }
     catch (e) { toast('Non salvato sul Google Foglio: ' + e.message); }
   }
@@ -428,7 +451,7 @@
           if (ex && ex.trk) d.trk = ex.trk;
           if (tipo === 'ordine') { d.stato = ex ? ex.stato : 'confermato'; d.mov = ex ? (ex.mov || []) : [{ d: today(), st: 'confermato', n: 'Conferma d\'ordine caricata' }]; if (ex && ex.pzMan) d.pzMan = ex.pzMan; if (ex) d.mov = [...d.mov, { d: today(), st: '', n: 'Conferma ricaricata e aggiornata' }]; }
           if (!d.pdf && mode() === 'google') { busy(`Salvo il PDF ${i} di ${todo.length} su Drive…`); try { d.pdf = await Store.pdf(`Fischer ${tipo === 'ddt' ? 'DDT' : 'ordine'} ${d.num} ${d.data}.pdf`, u8); } catch (e) { bad.push(`${f.name}: PDF non archiviato (${e.message})`); } }
-          DOCS.set(d.id, d); up.push(d); last = d.id; ex ? nUpd++ : tipo === 'ddt' ? nD++ : nO++;
+          DOCS.set(d.id, d); mark(d.id); up.push(d); last = d.id; ex ? nUpd++ : tipo === 'ddt' ? nD++ : nO++;
           // collegamenti: DDT nuovo → ordine «In consegna»; conferma nuova con DDT già caricati → «In consegna»
           if (tipo === 'ddt' && !d.track && d.consegna) { const h = [...DOCS.values()].find(x => x.id !== d.id && x.trk && x.trk.auto && x.trk.auto.ref === d.consegna); if (h) { d.track = h.track; d.trk = clone(h.trk); if (h.tipo === 'ordine') { h.track = ''; delete h.trk; if (!up.includes(h)) up.push(h); } } }
           if (tipo === 'ddt' && !ex) { const o = ordOf(d); if (o) { const sp = o.stato === 'confermato'; if (sp) o.stato = 'spedito'; o.mov = [...(o.mov || []), { d: today(), st: sp ? 'spedito' : '', n: `DDT ${d.num} del ${dt(d.data)} caricato${d.colli ? ' · ' + plur(d.colli, 'collo', 'colli') : ''}${d.corriere ? ' · ' + carrier(d.corriere) : ''}` }]; if (!up.includes(o)) up.push(o); } }
@@ -473,7 +496,7 @@
     d.addEventListener('click', async e => {
       if (e.target.closest('[data-x]')) d.remove();
       if (e.target.closest('[data-prova]')) { cfg = { prova: true }; LS.set('fo_cfg', cfg); d.remove(); boot(); }
-      if (e.target.closest('[data-out]') && confirm('Scollegare questo browser? I dati restano nel Google Foglio.')) { cfg = {}; LS.set('fo_cfg', cfg); DOCS = new Map(); d.remove(); boot(); }
+      if (e.target.closest('[data-out]') && confirm('Scollegare questo browser? I dati restano nel Google Foglio.')) { cfg = {}; LS.set('fo_cfg', cfg); try { localStorage.removeItem(CACHE); } catch { } DOCS = new Map(); d.remove(); boot(); }
       if (e.target.closest('[data-copy]')) { const i = d.querySelector('.invite input'); try { await navigator.clipboard.writeText(i.value); toast('Link di invito copiato: incollalo in un messaggio al collega'); } catch { i.select(); document.execCommand('copy'); toast('Link di invito copiato'); } }
     });
     if (!on) f.addEventListener('submit', async e => {
@@ -489,12 +512,20 @@
     <div class="skel-kps">${'<i class="sk" style="height:130px"></i>'.repeat(6)}</div><i class="sk" style="height:480px"></i></div>`;
   async function boot() {
     if (!mode()) { render(); return setup(); }
-    try { if (!DOCS.size) $('#app').innerHTML = skeleton(); else busy('Carico i dati…'); DOCS = new Map((await Store.load()).filter(d => d && d.id && Array.isArray(d.righe)).map(d => [d.id, d])); }
-    catch (e) { toast('Dati non caricati: ' + e.message); }
-    finally { busy(); }
-    render();
+    // apertura immediata con l'ultima copia salvata in questo browser, poi i dati aggiornati dal Google Foglio
+    let cached = null; if (mode() === 'google') try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.k === cfg.key.slice(-6) && Array.isArray(c.docs)) cached = c; } catch { }
+    if (cached) { applyList(cached.docs, 0); V.loadedAt = 0; render(); } else $('#app').innerHTML = skeleton();
+    try { await reload(); }
+    catch (e) {
+      if (!cached && !DOCS.size) render();
+      toast(`${cached ? 'Google Foglio lento: mostro i dati salvati in questo browser. ' : 'Dati non caricati. '}Riprovo da solo fra poco…`, true);
+      setTimeout(() => reload().then(() => toast('Dati aggiornati dal Google Foglio'), () => toast('Il Google Foglio non risponde: ricarica la pagina più tardi', true)), 15000);
+      return;
+    }
     refreshAll(false);
   }
+  // tornando sulla pagina dopo un po': rilegge il Google Foglio (altri possono aver caricato documenti)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && mode() === 'google' && V.loadedAt && Date.now() - V.loadedAt > 3 * 60000) reload(true).catch(() => { }); });
 
   /* ---------- eventi ---------- */
   document.addEventListener('click', e => {
@@ -543,7 +574,7 @@
     }
     if ((x = b('[data-del]'))) {
       const d = DOCS.get(x.dataset.del); if (!d || !confirm(`Eliminare ${d.tipo === 'ddt' ? 'il DDT' : 'la conferma d\'ordine'} ${d.num}? Il PDF resta su Drive.`)) return;
-      DOCS.delete(d.id); V.open = ''; render(); Store.del(d.id).then(() => toast('Eliminato'), err => toast('Non eliminato dal Google Foglio: ' + err.message));
+      DOCS.delete(d.id); mark(d.id); V.open = ''; render(); Store.del(d.id).then(() => toast('Eliminato'), err => toast('Non eliminato dal Google Foglio: ' + err.message));
     }
   });
   document.addEventListener('change', e => {
@@ -580,6 +611,6 @@
   document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dzOff(); const fs = [...(e.dataTransfer.files || [])].filter(f => /\.(pdf|zip)$/i.test(f.name) || /pdf|zip/.test(f.type)); if (fs.length) load(fs); else toast('Si possono caricare solo PDF o zip'); });
   addEventListener('blur', dzOff); document.addEventListener('keydown', e => { if (e.key === 'Escape') dzOff(); });
 
-  window.FO = { docs: () => DOCS, checksO, checksD };
+  window.FO = { docs: () => DOCS, checksO, checksD, reload, save };
   boot();
 })();
