@@ -91,7 +91,6 @@
         // etichette che si toccano: resta la più importante (riappaiono ingrandendo)
         const rank = e => e.classList.contains('hq') ? 0 : e.classList.contains('bad') ? 1 : e.classList.contains('go') ? 2 : e.classList.contains('open') ? 3 : e.classList.contains('ok') ? 4 : 5;
         let fx = 0; const fix = () => { fx = 0; const L = [...el.querySelectorAll('.gm-pin')].sort((a, b) => rank(a) - rank(b)), kept = [];
-          el.querySelectorAll('.gm-truck').forEach(t => kept.push(t.querySelector('.gm-tk').getBoundingClientRect()));
           L.forEach(p => { const l = p.querySelector('.gm-lbl'); l.classList.remove('cut'); const r = l.getBoundingClientRect(); if (kept.some(k => r.left < k.right + 3 && r.right > k.left - 3 && r.top < k.bottom + 2 && r.bottom > k.top - 2)) l.classList.add('cut'); else kept.push(r); }); };
         map.on('move', () => { if (!fx) fx = requestAnimationFrame(fix); });
 
@@ -104,10 +103,10 @@
 
         // comparsa: dissolvenza sulla mappa disegnata, poi volo verso i piazzali
         el.classList.add('on'); scene && scene.classList.add('live'); box && box.classList.add('live');
-        const cam = target();
-        map.once('moveend', () => { fix(); el.classList.add('ready'); run(); });
-        if (!cam) el.classList.add('ready');
-        const fly = () => { if (!cam) return; if (intro && !reduce) map.flyTo({ ...cam, duration: 2800, curve: 1.3, essential: true }); else map.jumpTo(cam); };
+        let flown = false;
+        const fly = () => { if (flown) return; flown = true; map.resize(); const cam = target(); if (!cam) { el.classList.add('ready'); return; }
+          map.once('moveend', () => { fix(); el.classList.add('ready'); run(); });
+          if (intro && !reduce) map.flyTo({ ...cam, duration: 3000, curve: 1.25, essential: true }); else map.jumpTo(cam); };
         if (intro && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); setTimeout(fly, 250); } }, { threshold: .35 }); io.observe(el); } else fly();
         fix(); run(); void trucks;
         // bottone «inquadra tutto»
@@ -115,5 +114,5 @@
       });
     }).catch(() => { });
   }
-  window.FGMAP = { mount };
+  window.FGMAP = { mount, get map() { return live; } };
 })();
