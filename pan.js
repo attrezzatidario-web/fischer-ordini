@@ -94,59 +94,84 @@
     D.forEach(d => { const p = pz(H.pzOfD(d)); if (String(d.data) > p.last) p.last = d.data; });
     viaggio.forEach(x => { pz(x.tipo === 'ddt' ? H.pzOfD(x) : H.pzName(x)).v++; });
     const pins = [...P.values()].map(p => ({ ...p, g: GEO[p.k] })).filter(p => p.g);
-    const [ox, oy] = proj(ORIGIN);
-    // tutta l'Italia, quadrata; k = unità della mappa per pixel (la mappa è larga circa 640 px)
-    const VX = 40, VY = 9, VW = 226, VH = 214, k = VW / 700, f1 = n => n.toFixed(1), f2 = n => n.toFixed(2);
+    // ---------- mappa 3D: centro-nord calcolato in prospettiva (vettoriale: resta nitido) ----------
+    const f1 = n => n.toFixed(1), f2 = n => n.toFixed(2);
     const pts = pins.map(p => { const [x, y] = proj(p.g); return { p, x, y, st: p.lt ? 'bad' : p.v ? 'go' : p.a ? 'open' : p.tot ? 'ok' : 'idle' }; });
-    const R = q => (q.st === 'idle' ? 2.6 : q.st === 'ok' ? 3.2 : 4.2) * k;
-    // etichette: posizione con il minimo di sovrapposizioni, anche lontana dal punto con un filo di richiamo
-    const F = 10.5 * k, LH = 13 * k, taken = [];
-    const box = (x, y, w, h) => ({ x, y, w, h }), over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-    taken.push(box(ox - 7 * k, oy - 7 * k, 14 * k, 14 * k)); pts.forEach(q => taken.push(box(q.x - R(q) - 2 * k, q.y - R(q) - 2 * k, 2 * R(q) + 4 * k, 2 * R(q) + 4 * k)));
-    const place = (x, y, txt, w0) => {
-      const w = w0 || txt.length * F * .64 + 2 * k; let best = null;
-      [10, 18, 30, 44].forEach((d, di) => [0, 180, -35, 35, 145, -145, -90, 90].forEach(a => {
-        const r = a * Math.PI / 180, ex = x + Math.cos(r) * d * k, ey = y + Math.sin(r) * d * k, left = Math.cos(r) < -.2, right = Math.cos(r) > .2;
-        const bx = left ? ex - w : right ? ex : ex - w / 2, by = ey - LH / 2, b = box(bx, by, w, LH);
-        const out = bx < VX + 4 * k || bx + w > VX + VW - 6 * k || by < VY + 46 * k || by + LH > VY + VH - 6 * k ? 1e6 : 0;
-        const c = taken.reduce((s, t) => s + over(b, t), 0) * 10 + out + di * 30 * k * k + Math.abs(a) * .02 * k;
-        if (!best || c < best.c) best = { c, b, ex, ey, an: left ? 'end' : right ? 'start' : 'middle', d };
-      }));
-      taken.push(best.b); return best;
-    };
-    const hq = place(ox, oy, 'FISCHER · PADOVA', 16 * F * .62);
-    pts.slice().sort((a, b) => (b.st !== 'idle') - (a.st !== 'idle') || b.p.a + b.p.v - (a.p.a + a.p.v)).forEach(q => { q.l = place(q.x, q.y, q.p.n.toUpperCase()); });
-    const regSt = {}; pts.forEach(q => { const r = q.p.g[3]; if (!r) return; const o = regSt[r] || (regSt[r] = { a: 0, v: 0, lt: 0 }); o.a += q.p.a; o.v += q.p.v; o.lt += q.p.lt; });
-    const arc = (x, y) => { const dx = x - ox, dy = y - oy, d = Math.hypot(dx, dy), bend = Math.min(.3, 18 / Math.max(d, 1)) * d; const mx = (ox + x) / 2 - dy / d * bend, my = (oy + y) / 2 + dx / d * bend * (dx > 0 ? -1 : 1); return `M${f1(ox)} ${f1(oy)}Q${f1(mx)} ${f1(my)} ${f1(x)} ${f1(y)}`; };
     const goPts = pts.filter(q => q.p.v), waitPts = pts.filter(q => !q.p.v && q.p.a);
-    const lbl = (l, x, y, txt, cls) => `${l.d > 12 ? `<path class="m-lead" d="M${f1(x)} ${f1(y)}L${f1(l.ex)} ${f1(l.ey)}"/>` : ''}<text class="m-lbl${cls ? ' ' + cls : ''}" data-px="${f1(x)}" x="${f1(l.an === 'start' ? l.ex + 2 * k : l.an === 'end' ? l.ex - 2 * k : l.ex)}" y="${f1(l.ey + F * .36)}" text-anchor="${l.an}">${esc(txt)}</text>`;
-    const vb = `viewBox="${VX} ${VY} ${VW} ${VH}" preserveAspectRatio="xMidYMid slice" style="--k:${f2(k)}"`;
-    // livello fermo: mare, regioni con ombra, rotte, etichette (disegnato una volta sola)
-    const mapSvg = `<svg class="itmap" ${vb} role="img" aria-label="Mappa dei piazzali e delle spedizioni in viaggio">
+    const KEEP = /Piemonte|Valle|Lombardia|Trentino|Veneto|Friuli|Liguria|Emilia|Toscana|Umbria|Marche|Lazio|Abruzzo|Molise/;
+    const polys = REG.filter(r => KEEP.test(r.n)).map(r => ({ n: r.n, rings: r.d.split(/(?=M)/).map(sp => { const a = (sp.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), o = []; for (let i = 0; i + 1 < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; }).filter(x => x.length > 2) }));
+    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; polys.forEach(p => p.rings.forEach(R => R.forEach(([x, y]) => { mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); })));
+    const cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2, TL = 54 * Math.PI / 180, CT = Math.cos(TL), STl = Math.sin(TL), DD = (mxy - mny) * 2.6;
+    const P3 = (x, y, z = 0) => { const X = x - cx, Y = y - cy, zz = Y * STl + z * CT, sc = DD / (DD - zz); return [X * sc, (Y * CT - z * STl) * sc]; };
+    const maxPz = Math.max(1, ...pts.map(q => q.p.pzA));
+    const HT = q => q.p.a ? 7 + 30 * Math.sqrt(q.p.pzA / maxPz) : 0;
+    // inquadratura: terra + colonne + margini
+    let sx0 = 1e9, sx1 = -1e9, sy0 = 1e9, sy1 = -1e9; const grow = ([x, y]) => { sx0 = Math.min(sx0, x); sx1 = Math.max(sx1, x); sy0 = Math.min(sy0, y); sy1 = Math.max(sy1, y); };
+    polys.forEach(p => p.rings.forEach(R => R.forEach(([x, y]) => grow(P3(x, y, -4)))));
+    pts.forEach(q => grow(P3(q.x, q.y, HT(q) + 14)));
+    const VX = sx0 - 10, VY = sy0 - 34, VW = sx1 - sx0 + 20, VH = sy1 - sy0 + 52;
+    const ring = (R, z) => 'M' + R.map(([x, y]) => P3(x, y, z).map(f1).join(' ')).join('L') + 'Z';
+    const shape = (z) => polys.map(p => p.rings.map(R => ring(R, z)).join('')).join('');
+    const regSt = {}; pts.forEach(q => { const r = q.p.g[3]; if (!r) return; const o = regSt[r] || (regSt[r] = { a: 0, v: 0, lt: 0 }); o.a += q.p.a; o.v += q.p.v; o.lt += q.p.lt; });
+    // pavimento a griglia
+    const grid = []; for (let g = -6; g <= 6; g++) { const gx = cx + g * 22; grid.push(`M${P3(gx, mny - 60).map(f1).join(' ')}L${P3(gx, mxy + 30).map(f1).join(' ')}`); const gy = cy + g * 22; grid.push(`M${P3(mnx - 140, gy).map(f1).join(' ')}L${P3(mxx + 140, gy).map(f1).join(' ')}`); }
+    // archi in volo da Padova (solo merce in viaggio)
+    const [ox, oy] = proj(ORIGIN);
+    const flight = (x, y) => { const d = Math.hypot(x - ox, y - oy), hh = Math.min(26, 6 + d * .28), o = []; for (let i = 0; i <= 28; i++) { const t = i / 28; o.push(P3(ox + (x - ox) * t, oy + (y - oy) * t, Math.sin(Math.PI * t) * hh)); } return 'M' + o.map(p => p.map(f1).join(' ')).join('L'); };
+    const pc = ([x, y]) => [((x - VX) / VW * 100), ((y - VY) / VW * 100)];   // in % della larghezza (cqw)
+    const vb = `viewBox="${f1(VX)} ${f1(VY)} ${f1(VW)} ${f1(VH)}" preserveAspectRatio="xMidYMid meet"`;
+    const mapSvg = `<svg class="itmap m3-land" ${vb} role="img" aria-label="Mappa 3D dei piazzali e delle spedizioni in viaggio">
       <defs>
-        <radialGradient id="msea" cx=".55" cy=".35" r=".8"><stop offset="0" stop-color="#1b2a36"/><stop offset="1" stop-color="#0d151c"/></radialGradient>
-        <linearGradient id="marc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3fc4ae" stop-opacity=".25"/><stop offset="1" stop-color="#3fc4ae" stop-opacity=".95"/></linearGradient>
-        <filter id="mland-sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="${f2(3 * k)}" stdDeviation="${f2(5 * k)}" flood-color="#000" flood-opacity=".55"/></filter>
+        <linearGradient id="m3top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f0"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+        <linearGradient id="m3side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c6cb"/><stop offset="1" stop-color="#93a4ab"/></linearGradient>
+        <linearGradient id="m3fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+        <mask id="m3gm"><rect x="${f1(VX)}" y="${f1(VY)}" width="${f1(VW)}" height="${f1(VH)}" fill="url(#m3fade)"/></mask>
+        <filter id="m3sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
       </defs>
-      <rect class="m-sea" x="${VX - 20}" y="${VY - 20}" width="${VW + 40}" height="${VH + 40}" fill="url(#msea)"/>
-      <g class="m-terra" filter="url(#mland-sh)">${REG.filter(r => !/Sicilia|Sardegna|Calabria|Basilicata/.test(r.n)).map((r, i) => { const o = regSt[r.n]; return `<path class="m-reg${o ? (o.lt ? ' bad' : o.v ? ' go' : o.a ? ' open' : ' has') : ''}" d="${r.d}" data-reg="${esc(r.n)}" style="--i:${i}"/>`; }).join('')}</g>
-      ${waitPts.map((q, i) => `<path class="m-wait" d="${arc(q.x, q.y)}" pathLength="1" style="--d:${f2(.9 + i * .1)}s"/>`).join('')}
-      ${goPts.map((q, i) => `<path class="m-route${q.p.lt ? ' bad' : ''}" d="${arc(q.x, q.y)}" pathLength="1" style="--d:${f2(.8 + i * .15)}s"/>`).join('')}
-      <g class="m-lbls">${lbl(hq, ox, oy, 'FISCHER · PADOVA', 'hq')}${pts.map(q => lbl(q.l, q.x, q.y, q.p.n.toUpperCase(), q.st)).join('')}</g>
-    </svg>
-    <svg class="itmap ov" ${vb} aria-hidden="false">
-      <defs>${goPts.map((q, i) => `<path id="rt${i}" d="${arc(q.x, q.y)}"/>`).join('')}</defs>
-      ${goPts.map((q, i) => `<g class="m-comet${q.p.lt ? ' bad' : ''}"><circle class="m-cg" r="${f2(5 * k)}"/><circle r="${f2(2 * k)}"/><animateMotion dur="${(2.6 + i * .35).toFixed(2)}s" repeatCount="indefinite" begin="${(1.8 + i * .3).toFixed(2)}s" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .6 1"><mpath href="#rt${i}"/></animateMotion></g>`).join('')}
-      <g class="m-origin" transform="translate(${f1(ox)} ${f1(oy)})"><circle class="m-ring" r="${f2(5 * k)}"/><circle class="m-ring r2" r="${f2(5 * k)}"/><rect x="${f2(-4.2 * k)}" y="${f2(-4.2 * k)}" width="${f2(8.4 * k)}" height="${f2(8.4 * k)}" transform="rotate(45)"/></g>
-      ${pts.map((q, i) => `<g class="m-pin ${q.st}" data-mpz="${esc(q.p.n)}" transform="translate(${f1(q.x)} ${f1(q.y)})" tabindex="0" role="button" aria-label="${esc(q.p.n)}"><g class="m-pin-in" style="--d:${f2(1 + i * .05)}s">${q.st === 'go' || q.st === 'bad' ? `<circle class="m-halo" r="${f2(R(q))}"/>` : ''}${q.st === 'go' || q.st === 'bad' || q.st === 'open' ? `<circle class="m-glo" r="${f2(R(q) * 1.9)}"/>` : ''}<circle class="m-hit" r="${f2(R(q) + 5 * k)}"/><circle class="m-dot" r="${f2(R(q))}"/></g></g>`).join('')}
+      <path class="m3-grid" d="${grid.join('')}" mask="url(#m3gm)"/>
+      <path class="m3-shadow" d="${shape(-9)}" filter="url(#m3sh)"/>
+      <path class="m3-side" d="${shape(-4)}"/>
+      <path class="m3-side2" d="${shape(-2)}"/>
+      <g class="m3-top">${polys.map(p => { const o = regSt[p.n]; return `<path class="m-reg${o ? (o.lt ? ' bad' : o.v ? ' go' : o.a ? ' open' : ' has') : ''}" d="${p.rings.map(R => ring(R, 0)).join('')}" data-reg="${esc(p.n)}"/>`; }).join('')}</g>
     </svg>`;
-    const mapStats = `<div class="mstat"><span><b>${num(goPts.length)}</b>in viaggio</span><span><b>${num(waitPts.length)}</b>in attesa</span><span><b>${num(pts.filter(q => q.p.tot).length)}</b>piazzali serviti</span></div>
-      <div class="mleg2"><span><i class="go"></i>In viaggio</span><span><i class="open"></i>In attesa</span><span><i class="bad"></i>In ritardo</span><span><i class="ok"></i>Consegnato</span><span><i class="hq"></i>Fischer Padova</span></div>`;
+    const routes = `<svg class="itmap ov m3-air" ${vb} aria-hidden="true">
+      <defs>${goPts.map((q, i) => `<path id="rt${i}" d="${flight(q.x, q.y)}"/>`).join('')}</defs>
+      ${goPts.map((q, i) => `<path class="m3-arc${q.p.lt ? ' bad' : ''}" d="${flight(q.x, q.y)}" pathLength="1" style="--d:${f2(1.1 + i * .12)}s"/>`).join('')}
+      ${goPts.map((q, i) => `<g class="m-comet${q.p.lt ? ' bad' : ''}"><circle class="m-cg" r="3.2"/><circle r="1.3"/><animateMotion dur="${(2.8 + i * .4).toFixed(2)}s" repeatCount="indefinite" begin="${(2.2 + i * .3).toFixed(2)}s" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1"><mpath href="#rt${i}"/></animateMotion></g>`).join('')}
+    </svg>`;
+    // colonne, base luminosa ed etichette: elementi HTML sopra la mappa (animazioni fluide, testo nitido)
+    const LBW = n => (n.length * .6 * 1.6 + 4.6), LBH = 3.5;   // ingombro etichetta in cqw
+    const taken = [];
+    const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    const cols = pts.map(q => { const b = pc(P3(q.x, q.y)), t = pc(P3(q.x, q.y, HT(q))); return { q, b, t, h: b[1] - t[1] }; });
+    const hqB = pc(P3(ox, oy)), hqT = pc(P3(ox, oy, 20));
+    cols.forEach(c => taken.push({ x: c.b[0] - 1.2, y: c.t[1] - .6, w: 2.4, h: c.h + 1.2 }));
+    taken.push({ x: hqB[0] - 1, y: hqT[1], w: 2, h: hqB[1] - hqT[1] });
+    const VHc = VH / VW * 100;
+    const placeL = (x, y, w) => { let best = null; const H2 = LBH / 2;
+      [[x - w / 2, y - LBH - .9], [x + 1.5, y - H2 - .4], [x - w - 1.5, y - H2 - .4], [x - 1.2, y - LBH - .9], [x - w + 1.2, y - LBH - .9], [x + 1.5, y + .6], [x - w - 1.5, y + .6], [x - w / 2, y - 2 * LBH - 1.8], [x + 2.5, y - LBH - 2.4], [x - w - 2.5, y - LBH - 2.4], [x + 3, y + LBH], [x - w - 3, y + LBH]].forEach(([bx, by], i) => {
+        const b = { x: bx, y: by, w, h: LBH }, out = bx < 1 || bx + w > 99 || by < 9 || by + LBH > VHc - 9 ? 1e5 : 0, c = taken.reduce((a, t) => a + ov(b, t), 0) * 60 + out + i * 1.2;
+        if (!best || c < best.c) best = { c, b, far: i >= 7 }; });
+      taken.push(best.b); return Object.assign(best.b, { far: best.far, ax: x, ay: y }); };
+    const hqL = placeL(hqT[0], hqT[1], LBW('Fischer Padova') + 2);
+    cols.slice().sort((a, b) => (b.q.st !== 'idle') - (a.q.st !== 'idle') || b.q.p.pzA - a.q.p.pzA).forEach(c => { c.l = placeL(c.t[0], c.t[1], LBW(c.q.p.n)); });
+    const dist = c => Math.hypot(c.b[0] - hqB[0], c.b[1] - hqB[1]);
+    const stTxt = q => q.p.lt ? 'in ritardo' : q.p.v ? 'in viaggio' : q.p.a ? 'in attesa' : q.p.tot ? 'consegnato' : 'nessun ordine';
+    const scene = `<div class="m3" style="--vh:${f2(VHc)}">${mapSvg}${routes}
+      <div class="m3-pins"><svg class="m3-leads" viewBox="0 0 100 ${f2(VHc)}" preserveAspectRatio="none">${[hqL, ...cols.map(c => c.l)].filter(l => l.far).map(l => { const lx = Math.max(l.x + 1, Math.min(l.x + l.w - 1, l.ax)), ly = l.y + LBH / 2 < l.ay ? l.y + LBH : l.y; return `<path d="M${f2(l.ax)} ${f2(l.ay)}L${f2(lx)} ${f2(ly)}"/>`; }).join('')}</svg>
+        <div class="m3-hq" style="left:${f2(hqB[0])}%;top:${f2(hqB[1] / VHc * 100)}%"><i class="m3-hq-b"></i><i class="m3-hq-r"></i><i class="m3-hq-r r2"></i></div>
+        <span class="m3-lbl hq" style="left:${f2(hqL.x)}cqw;top:${f2(hqL.y)}cqw"><i></i>Fischer Padova</span>
+        ${cols.map(c => { const q = c.q, d = (.9 + dist(c) / 100 * 1.4).toFixed(2); return `<button type="button" class="m3-pin ${q.st}" data-mpz="${esc(q.p.n)}" aria-label="${esc(q.p.n)}: ${stTxt(q)}" style="left:${f2(c.b[0])}%;top:${f2(c.b[1] / VHc * 100)}%;--h:${f2(c.h)}cqw;--d:${d}s"><i class="m3-base"></i>${q.p.v || q.p.lt ? '<i class="m3-ripple"></i>' : ''}${c.h > 0 ? '<i class="m3-col"></i>' : '<i class="m3-dot"></i>'}</button>
+          <span class="m3-lbl ${q.st}" data-mpz="${esc(q.p.n)}" style="left:${f2(c.l.x)}cqw;top:${f2(c.l.y)}cqw;--d:${d}s"><i></i>${esc(q.p.n)}${q.p.a ? `<b>${num(q.p.a)}</b>` : ''}</span>`; }).join('')}
+      </div></div>`;
+    const mapStats = `<div class="mstat"><span><b>${num(goPts.length)}</b>in viaggio</span><span><b>${num(waitPts.length)}</b>in attesa</span><span><b>${num(pts.filter(q => q.p.lt).length)}</b>in ritardo</span></div>
+      <div class="mleg2"><span><i class="go"></i>In viaggio</span><span><i class="open"></i>In attesa</span><span><i class="bad"></i>In ritardo</span><span><i class="ok"></i>Consegnato</span><span><i class="hq"></i>Fischer Padova</span><em>altezza colonna = pezzi in arrivo</em></div>`;
+    void VY;
     const next = act.filter(o => H.dueOf(o) && H.shipSt(o) !== 'tutto').sort((a, b) => H.dueOf(a).localeCompare(H.dueOf(b)));
     const ranking = [...P.values()].filter(p => p.tot || p.last).sort((a, b) => b.a - a.a || b.pzA - a.pzA || a.n.localeCompare(b.n, 'it'));
     const maxA = Math.max(1, ...ranking.map(p => p.pzA));
     const mapCard = `<section class="card mapc rv"><div class="card-h"><h3>Italia · piazzali e spedizioni</h3><span class="muted small">aggiornata in tempo reale</span></div>
-      <div class="mapw"><div class="mapbox"><div class="map3d">${mapSvg}</div>${mapStats}<div class="mtip" hidden></div><small class="mattr">Confini: ISTAT · Openpolis (CC BY 4.0)</small></div>
+      <div class="mapw"><div class="mapbox m3box" style="--ar:${f2(VW / VH)}">${scene}${mapStats}<div class="mtip" hidden></div><small class="mattr">Confini: ISTAT · Openpolis (CC BY 4.0)</small></div>
       <div class="mside"><div class="mside-h"><b>Piazzali</b><span>${num(ranking.length)}</span></div><div class="mrank">${ranking.length ? ranking.map(p => `<button type="button" class="mr" data-pz="${esc(p.n)}"><span class="mr-h"><b>${esc(p.n)}</b>${p.lt ? '<span class="chip late">ritardo</span>' : p.v ? '<span class="chip blue">in viaggio</span>' : p.a ? '<span class="chip soon">aperti</span>' : '<span class="chip ok">ok</span>'}</span><span class="mr-s">${num(p.a)} ${p.a === 1 ? 'ordine aperto' : 'ordini aperti'} · ${num(p.pzA)} pz in arrivo${p.last ? ' · ultimo DDT ' + esc(dt(p.last)) : ''}</span><i class="mr-bar"><i style="--w:${(p.pzA / maxA * 100).toFixed(1)}%"></i></i></button>`).join('') : '<div class="empty">I piazzali compaiono quando carichi conferme e DDT</div>'}</div>
       <div class="mside-h"><b>Prossimi arrivi</b><span>${num(next.length)}</span></div><div class="arr">${next.length ? next.slice(0, 5).map((o, i) => { const due = H.dueOf(o), d = new Date(due + 'T12:00:00'), gg = Math.round((d - new Date(today() + 'T12:00:00')) / 864e5); return `<button type="button" class="ar" data-open="${esc(o.id)}" style="--i:${i}"><span class="ar-d${gg < 0 ? ' late' : gg <= 2 ? ' soon' : ''}"><b>${d.getDate()}</b><small>${d.toLocaleDateString('it-IT', { month: 'short' })}</small></span><span class="ar-t"><b>${esc(H.pzName(o))}</b><small>Ordine ${esc(o.num)} · ${num(H.shortOf(o, H.shipped(o)).reduce((s, x) => s + x.r, 0))} pz${H.etaOf(o) ? ' · data corriere' : ''}</small></span><span class="ar-c">${gg < 0 ? `<span class="chip late">${-gg} gg di ritardo</span>` : gg === 0 ? '<span class="chip soon">oggi</span>' : gg === 1 ? '<span class="chip soon">domani</span>' : `<span class="chip">tra ${gg} gg</span>`}</span></button>`; }).join('') : '<div class="empty small">Nessun ordine in arrivo</div>'}</div></div></div></section>`;
 
@@ -262,20 +287,26 @@
       ach.addEventListener('pointermove', move); ach.addEventListener('pointerdown', move);
       ach.addEventListener('pointerleave', () => { cur.setAttribute('hidden', ''); dot.setAttribute('hidden', ''); tp.hidden = true; });
     }
-    // schermi stretti: le etichette che escono dal bordo destro passano a sinistra del punto
-    const svg = box.querySelector('.itmap');
-    if (svg && svg.clientWidth < 520) {
-      const vb = svg.viewBox.baseVal, right = vb.x + vb.width;
-      svg.querySelectorAll('.m-lbl').forEach(t => { try { const bb = t.getBBox(); if (bb.x + bb.width > right - 2) { t.setAttribute('text-anchor', 'end'); t.setAttribute('x', (+t.dataset.px - 6 * vb.width / 700).toFixed(1)); } } catch { } });
+    // etichette che si toccano (schermi piccoli): resta visibile la più importante
+    const fixLabels = () => { const L = [...box.querySelectorAll('.m3-lbl')]; L.forEach(l => l.classList.remove('cut'));
+      const rank = l => l.classList.contains('hq') ? 0 : l.classList.contains('bad') ? 1 : l.classList.contains('go') ? 2 : l.classList.contains('open') ? 3 : 4;
+      const kept = []; L.filter(l => l.offsetParent).sort((a, b) => rank(a) - rank(b)).forEach(l => { const r = l.getBoundingClientRect(); if (kept.some(k => r.left < k.right + 2 && r.right > k.left - 2 && r.top < k.bottom + 1 && r.bottom > k.top - 1)) l.classList.add('cut'); else kept.push(r); }); };
+    if (box.querySelector('.m3')) { requestAnimationFrame(fixLabels); if (!box.__ro && 'ResizeObserver' in window) { let w = 0; box.__ro = new ResizeObserver(es => { const nw = Math.round(es[0].contentRect.width); if (nw !== w) { w = nw; fixLabels(); } }); box.__ro.observe(box); } }
+    // profondità: la scena si sposta appena seguendo il puntatore (solo spostamenti: fluido)
+    const m3 = box.querySelector('.m3');
+    if (m3 && matchMedia('(hover: hover)').matches && !reduce) {
+      let raf = 0, px = 0, py = 0;
+      box.addEventListener('pointermove', e => { const r = box.getBoundingClientRect(); px = (e.clientX - r.left) / r.width - .5; py = (e.clientY - r.top) / r.height - .5; if (!raf) raf = requestAnimationFrame(() => { raf = 0; m3.style.setProperty('--px', px.toFixed(3)); m3.style.setProperty('--py', py.toFixed(3)); }); }, { passive: true });
+      box.addEventListener('pointerleave', () => { m3.style.setProperty('--px', 0); m3.style.setProperty('--py', 0); });
     }
     const show = g => {
       const n = g.dataset.mpz, rr = [...pan.querySelectorAll('.mr')].find(b => b.dataset.pz === n);
       tip.innerHTML = `<b>${fmt.esc(n)}</b><span>${rr ? fmt.esc(rr.querySelector('.mr-s').textContent) : 'nessun ordine'}</span><small>Clic per vedere gli ordini</small>`;
       const b = box.getBoundingClientRect(), p = g.getBoundingClientRect();
       tip.hidden = false; tip.style.left = `${Math.min(b.width - 200, Math.max(0, p.left - b.left + p.width / 2 - 100))}px`; tip.style.top = `${Math.max(0, p.top - b.top - tip.offsetHeight - 8)}px`;
-      pan.querySelectorAll('.mr').forEach(x => x.classList.toggle('hl', x.dataset.pz === n));
+      pan.querySelectorAll('.mr').forEach(x => x.classList.toggle('hl', x.dataset.pz === n)); box.querySelectorAll('[data-mpz]').forEach(x => x.classList.toggle('hl', x.dataset.mpz === n));
     };
-    const hide = () => { tip.hidden = true; pan.querySelectorAll('.mr.hl').forEach(x => x.classList.remove('hl')); };
+    const hide = () => { tip.hidden = true; pan.querySelectorAll('.mr.hl, .hl[data-mpz]').forEach(x => x.classList.remove('hl')); };
     const regTip = el => {
       const n = el.dataset.reg, P = [...pan.querySelectorAll('[data-mpz]')].filter(g => (FPAN.GEO[g.dataset.mpz.toLowerCase()] || [])[3] === n);
       tip.innerHTML = `<b>${fmt.esc(n)}</b><span>${P.length ? P.map(g => fmt.esc(g.dataset.mpz)).join(' · ') : 'nessun piazzale'}</span>`;
@@ -287,8 +318,8 @@
     box.addEventListener('focusin', e => { const g = e.target.closest('[data-mpz]'); if (g) show(g); });
     box.addEventListener('focusout', hide);
     pan.querySelectorAll('.mr').forEach(b => {
-      b.addEventListener('mouseenter', () => { const g = [...box.querySelectorAll('[data-mpz]')].find(x => x.dataset.mpz === b.dataset.pz); if (g) g.classList.add('hl'); });
-      b.addEventListener('mouseleave', () => box.querySelectorAll('.m-pin.hl').forEach(x => x.classList.remove('hl')));
+      b.addEventListener('mouseenter', () => { box.querySelectorAll('[data-mpz]').forEach(x => { if (x.dataset.mpz === b.dataset.pz) x.classList.add('hl'); }); });
+      b.addEventListener('mouseleave', () => box.querySelectorAll('.hl[data-mpz]').forEach(x => x.classList.remove('hl')));
     });
   }
 
