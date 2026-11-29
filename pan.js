@@ -48,6 +48,7 @@
     const todo = [];
     act.forEach(o => H.checksO(o).filter(c => c.t === 'warn').forEach(c => todo.push({ id: o.id, h: `Ordine ${o.num} · ${H.pzName(o)}`, c })));
     D.forEach(d => H.checksD(d).filter(c => c.t === 'warn').forEach(c => todo.push({ id: d.id, h: `DDT ${d.num} · ${H.pzOfD(d)}`, c })));
+    if (window.FLST) FLST.alerts().forEach(p => todo.push({ prod: p.cod, h: `Prezzo · ${p.desc || p.cod}`, c: { h: p.lvl === 'bad' ? 'In ritardo' : 'Prezzo', d: p.A[0].t } }));
 
     const frase = [act.length ? `<b>${num(act.length)}</b> ${act.length === 1 ? 'ordine aperto' : 'ordini aperti'}` : 'nessun ordine aperto', viaggio.length ? `<b>${num(viaggio.length)}</b> ${viaggio.length === 1 ? 'spedizione' : 'spedizioni'} in viaggio` : '', lt.length ? `<b class="t-bad">${num(lt.length)}</b> in ritardo` : '', todo.length ? `<b class="t-warn">${num(todo.length)}</b> da controllare` : 'tutto in ordine'].filter(Boolean);
     const cents = v => { const t = eur(v).replace(/\s*€$/, ''), k = t.lastIndexOf(','); return k < 0 ? esc(t) : `${esc(t.slice(0, k))}<span class="cents">${esc(t.slice(k))}</span>`; };
@@ -205,7 +206,7 @@
     feed.sort((a, b) => String(b.d).localeCompare(String(a.d)) || b.i - a.i);
     const fIco = f => /consegnat/i.test(f.n) ? 'ok' : /^Spedizione|in consegna|DDT/i.test(f.n) ? 'truck' : /link/i.test(f.n) ? 'link' : 'doc';
     const feedCard = `<section class="card rv"><div class="card-h"><h3>Attività recenti</h3><span class="muted small">tutti gli ordini</span></div><div class="feed">${feed.slice(0, 9).map(f => `<button type="button" class="fd" data-open="${esc(f.id)}"><span class="fd-i ${fIco(f)}">${ico(fIco(f))}</span><span><b>${esc(f.n)}</b><small>${esc(f.w)} · ${esc(dt(f.d))}</small></span></button>`).join('') || '<div class="empty">Ancora nessuna attività</div>'}</div></section>`;
-    const todoCard = `<section class="card rv"><div class="card-h"><h3>Da controllare</h3><span class="muted small">${todo.length ? `${num(todo.length)} ${todo.length === 1 ? 'avviso' : 'avvisi'}` : 'tutto in ordine'}</span></div>${todo.slice(0, 8).map(t => `<button type="button" class="todo" data-open="${esc(t.id)}"><i class="${t.c.h === 'In ritardo' ? 'bad' : ''}"></i><div><b>${esc(t.h)}</b><span>${esc(t.c.h)}: ${esc(t.c.d)}</span></div></button>`).join('') || `<div class="allok">${ico('ok')}<b>Tutto in ordine</b><span>Numeri, quantità e collegamenti tornano</span></div>`}</section>`;
+    const todoCard = `<section class="card rv"><div class="card-h"><h3>Da controllare</h3><span class="muted small">${todo.length ? `${num(todo.length)} ${todo.length === 1 ? 'avviso' : 'avvisi'}` : 'tutto in ordine'}</span></div>${todo.slice(0, 8).map(t => `<button type="button" class="todo" ${t.prod ? `data-prod="${esc(t.prod)}"` : `data-open="${esc(t.id)}"`}><i class="${t.c.h === 'In ritardo' ? 'bad' : ''}"></i><div><b>${esc(t.h)}</b><span>${t.prod ? esc(t.c.d) : `${esc(t.c.h)}: ${esc(t.c.d)}`}</span></div></button>`).join('') || `<div class="allok">${ico('ok')}<b>Tutto in ordine</b><span>Numeri, quantità e collegamenti tornano</span></div>`}</section>`;
 
     return `<div class="pan">${hero}${kpis}${mapCard}${charts}<div class="g3b">${travCard}${feedCard}${todoCard}</div></div>`;
   }

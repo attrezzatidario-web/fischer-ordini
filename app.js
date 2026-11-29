@@ -354,11 +354,13 @@
       const o = doc.tipo === 'ordine';
       return `<section class="phead"><p class="eyebrow">${o ? `Conferma d'ordine del ${esc(dt(doc.data))}` : `Documento di trasporto del ${esc(dt(doc.data))}`}</p><h1>${words(`${o ? 'Ordine' : 'DDT'} ${doc.num}`)}</h1><p class="psub">${esc(o ? pzName(doc) : pzOfD(doc))}${o ? ' · ' + esc(stLabel(doc)) : ordOf(doc) ? ' · ordine ' + esc(doc.ord) : ''}</p></section>`;
     }
+    if (V.tab === 'lst' && window.FLST) return FLST.head(V.prod);
     if (V.tab === 'ord') { const O = orders(), a = O.filter(open).length; return `<section class="phead"><p class="eyebrow">Conferme d'ordine Fischer</p><h1>${words('Ordini')}</h1><p class="psub">${num(O.length)} in totale · ${num(a)} ${a === 1 ? 'aperto' : 'aperti'}</p></section>`; }
     if (V.tab === 'ddt') { const D = ddts(), v = D.filter(d => tkIdx(d) < 4).length; return `<section class="phead"><p class="eyebrow">Documenti di trasporto</p><h1>${words('DDT e spedizioni')}</h1><p class="psub">${num(D.length)} DDT · ${num(v)} in viaggio</p></section>`; }
     return '';
   }
   function navSync(anim) {
+    const nb = document.querySelector('.nav-badge'); if (nb && window.FLST) { const n = FLST.alerts().length; nb.hidden = !n; nb.textContent = n; }
     const doc = V.open && DOCS.get(V.open), cur = doc ? (doc.tipo === 'ordine' ? 'ord' : 'ddt') : V.tab;
     document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
     const b = document.querySelector('.nav-tab.on'), bub = document.querySelector('.nav-bubble');
@@ -370,9 +372,9 @@
     mb.title = m === 'google' ? 'Collegato al Google Foglio' : m === 'prova' ? 'Prova: i dati restano solo in questo browser' : 'Collega il Google Foglio';
     if (V.open && !DOCS.has(V.open)) V.open = '';
     const doc = V.open && DOCS.get(V.open);
-    const body = doc ? (doc.tipo === 'ordine' ? orderDetail(doc) : ddtDetail(doc)) : V.tab === 'ord' ? ordersView() : V.tab === 'ddt' ? ddtView() : overview();
+    const body = doc ? (doc.tipo === 'ordine' ? orderDetail(doc) : ddtDetail(doc)) : V.tab === 'ord' ? ordersView() : V.tab === 'ddt' ? ddtView() : V.tab === 'lst' && window.FLST ? (V.prod ? FLST.detail(V) : FLST.view(V)) : overview();
     const q = $('#q'); if (q && document.activeElement !== q && q.value !== V.q) q.value = V.q;
-    const app = $('#app'), key = (doc ? 'doc:' + doc.id : V.tab + '|' + (V.tab === 'pan' ? '' : V.fpz || (V.fst || V.q ? '*' : '')));
+    const app = $('#app'), key = (doc ? 'doc:' + doc.id : V.tab === 'lst' ? 'lst|' + (V.prod || '') : V.tab + '|' + (V.tab === 'pan' ? '' : V.fpz || (V.fst || V.q ? '*' : '')));
     const changed = app.dataset.k !== key;
     const html = `${pageHead(doc)}${body}`;
     // stessi dati, stessa pagina (es. aggiornamento in sottofondo): nessun ridisegno, nessuno scatto
@@ -386,7 +388,7 @@
       app.querySelectorAll('.ol > .or').forEach((r, i) => r.style.setProperty('--n', i));
     };
     if (changed && app.dataset.k && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const rank = k => /^doc:/.test(k) ? 30 : /^pan/.test(k) ? 0 : (/^ord/.test(k) ? 1 : 2) + (/\|.+/.test(k) ? 10 : 0);
+      const rank = k => /^doc:/.test(k) ? 30 : /^pan/.test(k) ? 0 : (/^ord/.test(k) ? 1 : /^ddt/.test(k) ? 2 : 3) + (/\|.+/.test(k) ? 10 : 0);
       document.documentElement.dataset.vt = rank(key) >= rank(app.dataset.k) ? 'fwd' : 'back';
       // ingresso della nuova pagina con un'animazione propria (le «view transition» del browser su alcuni PC fanno un lampo nero)
       paint(); after(); app.classList.remove('pg-in', 'pg-back'); void app.offsetWidth; app.classList.add('pg-in'); if (document.documentElement.dataset.vt === 'back') app.classList.add('pg-back');
@@ -399,6 +401,7 @@
     const app = $('#app'), doc = V.open && DOCS.get(V.open);
     navSync(true);
     app.querySelectorAll('table.mx').forEach(t => { const H = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (H[i]) td.dataset.label = H[i]; })); });
+    if (!doc && V.tab === 'lst' && window.FLST) FLST.after(app, V);
     if (!doc && V.tab === 'pan') { if (V.anim) V.introAt = Date.now(); FPAN.after(app, V.anim, { eur, num, esc }); V.anim = false; V.seen = true; }
   }
   addEventListener('resize', () => navSync(false));
@@ -557,7 +560,7 @@
     const b = s => e.target.closest(s); let x;
     if (b('#up') || b('[data-up]')) return $('#file').click();
     if (b('#mode')) return setup();
-    if ((x = b('[data-tab]'))) { V.anim = x.dataset.tab === 'pan' && (V.tab !== 'pan' || !!V.open) && (V.seen ? 'lite' : true); V.tab = x.dataset.tab; V.open = ''; V.fst = ''; V.fpz = ''; if (V.q) { V.q = ''; const q = $('#q'); if (q) q.value = ''; } V.lim = 50; return render(); }
+    if ((x = b('[data-tab]'))) { V.anim = x.dataset.tab === 'pan' && (V.tab !== 'pan' || !!V.open) && (V.seen ? 'lite' : true); V.tab = x.dataset.tab; V.open = ''; V.fst = ''; V.fpz = ''; V.prod = ''; if (V.q) { V.q = ''; const q = $('#q'); if (q) q.value = ''; } V.lim = 50; return render(); }
     if ((x = b('[data-go]'))) { const [t, f] = x.dataset.go.split(':'); V.tab = t; V.fst = f; V.fpz = '*'; V.open = ''; V.q = ''; return render(); }
     if ((x = b('[data-mpz]'))) { V.tab = 'ord'; V.fpz = x.dataset.mpz; V.fst = ''; V.open = ''; return render(); }
     if ((x = b('[data-pz]'))) { V.tab = 'ord'; V.fpz = x.dataset.pz; V.fst = 'aperti'; V.open = ''; return render(); }
@@ -567,6 +570,10 @@
     if (b('[data-back]')) { V.anim = V.tab === 'pan' && 'lite'; V.open = ''; return render(); }
     if ((x = b('[data-fst]'))) { V.fst = x.dataset.fst; V.lim = 50; return render(); }
     if ((x = b('[data-fpz]'))) { V.fpz = x.dataset.fpz; V.fst = ''; V.open = ''; V.lim = 50; return render(); }
+    if ((x = b('[data-prod]'))) { V.prod = x.dataset.prod; V.tab = 'lst'; V.open = ''; return render(); }
+    if (b('[data-lstback]')) { V.prod = ''; document.documentElement.dataset.vt = 'back'; return render(); }
+    if ((x = b('[data-lsort]'))) { const k = x.dataset.lsort; V.ldir = V.lsort === k ? -(V.ldir || -1) : (k === 'desc' || k === 'cod' ? 1 : -1); V.lsort = k; return render(); }
+    if (b('[data-lalall]')) { V.lalAll = 1; return render(); }
     if (b('[data-pzback]')) { V.fpz = ''; V.fst = ''; V.open = ''; V.q = ''; const q = $('#q'); if (q) q.value = ''; V.lim = 50; document.documentElement.dataset.vt = 'back'; return render(); }
     if (b('[data-clearf]')) { V.fst = ''; V.fpz = ''; V.q = ''; const q = $('#q'); if (q) q.value = ''; V.lim = 50; return render(); }
     if (b('[data-more]')) { V.lim += 100; return render(); }
@@ -641,6 +648,7 @@
   addEventListener('blur', dzOff); document.addEventListener('keydown', e => { if (e.key === 'Escape') dzOff(); });
 
   window.FO = { docs: () => DOCS, checksO, checksD, reload, save };
+  if (window.FLST) FLST.use({ orders, pzName, dt, esc, num, eur, words, post, mode, toast, busy, rerender: () => render() });
   if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, carrier, dt,
     pzNames: () => [...new Set([...Object.values(PZ_LIST), ...orders().map(pzName), ...ddts().map(pzOfD)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it')),
     mailed: d => { d.mail = today(); save([d]).catch(() => { }); } });
