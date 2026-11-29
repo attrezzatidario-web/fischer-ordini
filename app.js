@@ -619,4 +619,23 @@
     pzNames: () => [...new Set([...Object.values(PZ_LIST), ...orders().map(pzName), ...ddts().map(pzOfD)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it')),
     mailed: d => { d.mail = today(); save([d]).catch(() => { }); } });
   boot();
+  // versione nuova pubblicata? (il browser può tenere la pagina in cache fino a 10 minuti): ricarica da sola
+  const myVer = (([...document.scripts].map(x => x.src).find(x => /app\.js\?v=/.test(x)) || '').match(/v=(\d+)/) || [])[1];
+  let lastCheck = 0;
+  const checkVer = async () => {
+    if (!myVer || Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
+    try {
+      const h = await fetch(`index.html?nc=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok ? r.text() : '');
+      const v = (h.match(/app\.js\?v=(\d+)/) || [])[1];
+      if (v && v !== myVer && sessionStorage.getItem('fo_rel') !== v) {
+        sessionStorage.setItem('fo_rel', v);
+        if (document.querySelector('.dlg, .busy')) { toast('È disponibile una versione nuova del sito: ricarica la pagina'); return; }
+        location.replace(location.pathname + '?v=' + v + location.hash);
+      }
+    } catch { }
+  };
+  setTimeout(checkVer, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
+  setInterval(checkVer, 15 * 60000);
+  if (/[?&]v=\d+/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 })();
