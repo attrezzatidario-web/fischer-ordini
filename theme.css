@@ -1048,3 +1048,16 @@ button.la:hover { transform: translateY(-2px); box-shadow: inset 3px 0 0 var(--c
 }
 .ltip[hidden] { display: none !important; }
 .lch-svg .gy text { dominant-baseline: middle; }
+/* riquadri della Panoramica senza scorrimento interno: prime voci + «Mostra tutti» */
+.g3b > .card { max-height: none !important; overflow: visible !important; }
+.g3b .feed { max-height: none !important; overflow: visible !important; }
+.card:not(.all) > .xtra, .card:not(.all) .feed > .xtra { display: none; }
+.cmore { display: block; width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 12px; background: rgba(60, 40, 20, .05); color: #3d3a36; font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; transition: background .2s; }
+.cmore:hover { background: rgba(60, 40, 20, .09); }
+.cmore span + span, .card.all .cmore span:first-child { display: none; } .card.all .cmore span + span { display: inline; }
+.card.all > .xtra, .card.all .feed > .xtra { animation: fadeIn .35s ease both; }
+/* barre di scorrimento sottili e discrete dove restano */
+* { scrollbar-width: thin; scrollbar-color: rgba(60, 40, 20, .22) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(60, 40, 20, .2); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(60, 40, 20, .35); } ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
