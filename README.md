@@ -47,3 +47,7 @@ Senza Google Foglio si può provare tutto con «Usa in prova». I dati restano s
 ## Pubblicazione
 
 GitHub Pages: **Settings → Pages → Branch `main`, cartella `/ (root)`**. Quando si cambia un file, aumentare `?v=N` in `index.html`, così i browser scaricano la versione nuova.
+
+## Per chi riprende il lavoro (anche Claude)
+- `CLAUDE.md`: guida completa (architettura, dati, script Google, pubblicazione, scelte grafiche, cose in sospeso).
+- `strumenti/`: sorgente della Panoramica (`pan.src.js` + `regioni.json` → `python3 strumenti/build-pan.py`), rigenerazione dei confini (`confini.py`), prove automatiche (`test/`).

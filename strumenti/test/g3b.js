@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const SEED = eval('(' + fs.readFileSync('strumenti/test/perf.js', 'utf8').match(/const SEED = (\(\) => \{[\s\S]*?\n\});/)[1] + ')');
+(async () => { const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8766/'); await p.click('[data-prova]'); await p.setInputFiles('#file', ['prove/sc/sc.pdf', 'prove/pdf/conferma.pdf', 'prove/pdf/ddt.pdf']); await p.waitForFunction(() => !document.querySelector('.busy')); await p.evaluate(SEED); await p.reload(); await p.waitForTimeout(1500);
+  const check = async tag => { const g = await p.$('.g3b'); await g.scrollIntoViewIfNeeded(); await p.waitForTimeout(1800);
+    const info = await p.evaluate(() => [...document.querySelectorAll('.g3b > .card')].map(c => { const it = [...c.querySelectorAll('button, .todo, .act, li, .tr')].slice(0, 4); return c.querySelector('h3')?.textContent + ': ' + it.map(x => getComputedStyle(x).opacity + '/' + (x.innerText || '').slice(0, 12).replace(/\n/g, ' ')).join(' | '); }));
+    console.log(tag, JSON.stringify(info, null, 1)); await g.screenshot({ path: `prove/g3b-${tag}.png` }); };
+  await check('apertura');
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('.nav-tab[data-tab="ord"]'); await p.waitForTimeout(700); await p.click('.nav-tab[data-tab="pan"]'); await p.waitForTimeout(800); await check('ritorno');
+  console.log(errs); await b.close(); })();

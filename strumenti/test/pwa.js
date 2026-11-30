@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8766/'); await p.click('[data-prova]'); await p.setInputFiles('#file', ['prove/pdf/conferma.pdf']); await p.waitForFunction(() => !document.querySelector('.busy'));
+  await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller || navigator.serviceWorker.ready, null, { timeout: 10000 }).catch(() => {});
+  await p.reload(); await p.waitForTimeout(1500);
+  const m = await p.evaluate(async () => { const r = await fetch('manifest.webmanifest'); const j = await r.json(); const icons = await Promise.all(j.icons.map(i => fetch(i.src).then(x => x.ok + ' ' + i.sizes + ' ' + i.purpose))); return { name: j.name, short: j.short_name, display: j.display, icons, sw: !!navigator.serviceWorker.controller }; });
+  console.log('manifest', JSON.stringify(m));
+  await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(2000);
+  console.log('senza linea: pagina caricata =', await p.evaluate(() => !!document.querySelector('.topbar') && document.querySelectorAll('.nav-tab').length), 'documenti =', await p.evaluate(() => window.FO ? FO.docs().size : -1));
+  await ctx.setOffline(false);
+  await p.goto('http://localhost:8766/?tab=lst'); await p.waitForTimeout(1200); console.log('scorciatoia Listino apre:', await p.evaluate(() => document.querySelector('.nav-tab.on').dataset.tab), 'url ripulito:', await p.evaluate(() => location.search === ''));
+  console.log('errori', errs); await b.close(); })();

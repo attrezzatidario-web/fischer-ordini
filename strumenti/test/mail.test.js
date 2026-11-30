@@ -1,0 +1,16 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 950 }, acceptDownloads: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8766/'); await p.click('[data-prova]');
+  await p.setInputFiles('#file', ['prove/pdf/conferma.pdf', 'prove/pdf/ddt.pdf']); await p.waitForFunction(() => !document.querySelector('.busy'));
+  await p.evaluate(() => { const d = [...FO.docs().values()].find(x => x.tipo === 'ddt'); d.track = 'https://view.shippeo.com/road/orderPublic/ABC/overview'; });
+  await p.click('.nav-tab[data-tab="ddt"]'); await p.waitForTimeout(700); await p.click('.ol [data-open]'); await p.waitForTimeout(700);
+  await p.click('[data-mail]'); await p.waitForTimeout(600); await p.screenshot({ path: 'prove/m1.png' });
+  await p.click('[data-mset]'); await p.waitForTimeout(600);
+  await p.setInputFiles('.mailset input[type=file]', ['/tmp/out/indirizzi-piazzali.json', '/tmp/out/esempio.msg']); await p.waitForTimeout(800);
+  await p.screenshot({ path: 'prove/m2.png', fullPage: false });
+  await p.click('.mailset .btn.primary'); await p.waitForTimeout(1200);
+  await p.screenshot({ path: 'prove/m3.png' });
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('.mailf .btn.primary')]);
+  await dl.saveAs('prove/out.eml'); console.log('file', dl.suggestedFilename(), 'errori', errs);
+  await p.waitForTimeout(600); console.log('chip', await p.evaluate(() => document.querySelector('.back')?.innerText));
+  await b.close(); })();
