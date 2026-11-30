@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d1714">
+  <title>Kit grafico · dimostrazione</title>
+  <link rel="preload" href="font/font-inter-regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="font/font-inter-semibold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="kit.css?v=1">
+  <style>
+    /* marchio di esempio: sostituisci con il logo del progetto (vedi GUIDA, «Logo animato») */
+    .mark { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -.03em; color: #fff; }
+    .mark i { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg, var(--accent-2), var(--accent)); box-shadow: 0 8px 18px -8px rgba(20, 145, 127, .8); animation: popIn .7s var(--spring) .1s backwards; }
+    .mark span { animation: rise .7s var(--ease) .25s backwards; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="mark"><i></i><span>Gestionale</span></span><span class="brand-t">Il mio progetto<small>gestione interna</small></span></a>
+      <nav class="nav" aria-label="Sezioni">
+        <button type="button" class="nav-tab on" data-p="home" style="--i:0">Panoramica</button>
+        <button type="button" class="nav-tab" data-p="list" style="--i:1">Elenco</button>
+        <button type="button" class="nav-tab" data-p="tab" style="--i:2">Tabella<em class="nav-badge">3</em></button>
+      </nav>
+      <div class="tools">
+        <label class="gsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Cerca…"></label>
+        <button type="button" class="tool" id="inst" hidden title="Installa l'app"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 8v6M9.5 11.5 12 14l2.5-2.5"/></svg></button>
+        <button type="button" class="btn primary" data-act="busy"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span>Carica</span></button>
+      </div>
+    </header>
+    <main class="main" id="app"></main>
+  </div>
+  <script src="kit.js?v=1"></script>
+  <script>
+  (() => {
+    const { $, $$, words, bars, segs, eur, num } = KIT;
+    const PAGES = {
+      home: () => `
+        <section class="phead"><p class="eyebrow">Lunedì · ecco la situazione</p><h1>${words('Buongiorno!')}</h1><p class="psub">Esempio di Panoramica con tutti i componenti del kit</p>
+          <div class="hero-actions"><button class="btn white" data-act="toast">Mostra notifica</button><button class="btn white" data-act="dlg">Apri finestra</button></div></section>
+        <div class="kps">
+          <button class="kp rv"><small>Ordini aperti</small><b data-count="7">7</b><span class="kp-s">8 in totale</span>${bars([0, 1, 3, 1, 1, 2, 1, 2], i => 'settimana ' + (i + 1), ['ordine', 'ordini'])}</button>
+          <button class="kp rv"><small>In viaggio</small><b data-count="4">4</b><span class="kp-s">3 in consegna</span>${bars([0, 0, 0, 0, 0, 1, 3, 1], i => 'settimana ' + (i + 1), ['DDT', 'DDT'])}</button>
+          <button class="kp bad rv"><small>In ritardo</small><b data-count="2">2</b><span class="kp-s">oltre la data prevista</span>${segs(2, 7, 'aperti')}</button>
+          <button class="kp good rv"><small>Spesa totale</small><b data-eur="26756.47">26.756,47 €</b><span class="kp-s">IVA esclusa</span>${segs(6, 7, 'pagati')}</button>
+        </div>
+        <div class="card rv" style="margin-top:14px"><div class="card-h"><h3>Scegli il gruppo</h3><span class="muted small">esempio di riquadri di scelta</span></div>
+          <div class="tiles">${[['Torino', 'go', 3, '2 in viaggio'], ['Bologna', 'open', 1, '1 aperto'], ['Pisa', 'bad', 2, '1 in ritardo'], ['Rimini', 'ok', 4, 'tutto in ordine'], ['Verona', '', 0, 'nessun documento']].map((t, i) => `<button type="button" class="tile ${t[1]}" style="--i:${i}" ${t[2] ? '' : 'disabled'} data-p="list"><span class="tile-h"><i></i>${t[0]}</span><span class="tile-n"><b>${t[2]}</b> documenti</span><span class="tile-s">${t[3]}</span><span class="tile-go">›</span></button>`).join('')}</div></div>
+        <div class="grid2">
+          <div class="card rv"><div class="card-h"><h3>Avvisi</h3><span class="chip bad">3</span></div><div class="alerts">
+            <button class="alert bad"><i></i><span><b>Prezzo aumentato del 3,2%</b><br><small class="muted">da 15,20 € a 15,68 €</small></span></button>
+            <button class="alert warn"><i></i><span><b>Sconto ridotto</b><br><small class="muted">da 45 + 6% a 45%</small></span></button>
+            <button class="alert info xtra"><i></i><span><b>Prodotto nuovo</b><br><small class="muted">primo acquisto</small></span></button>
+          </div><button type="button" class="cmore" data-cmore><span>Mostra tutti (3)</span><span>Mostra meno</span></button></div>
+          <div class="card rv"><div class="card-h"><h3>Andamento</h3><span class="muted small">linea che si disegna</span></div>
+            <svg viewBox="0 0 400 140" style="width:100%;height:auto;overflow:visible"><path class="draw" pathLength="1" d="M0 110 C60 100 80 60 140 70 S240 20 300 40 S370 30 400 10" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg></div>
+        </div>`,
+      list: () => `
+        <section class="phead"><p class="eyebrow">Sezione</p><h1>${words('Elenco documenti')}</h1><p class="psub">Percorso, filtri, barra del filtro e righe</p></section>
+        <nav class="crumbs"><button data-p="home">Panoramica</button><i>›</i><button data-p="list">Elenco</button><i>›</i><b>Torino</b></nav>
+        <div class="card"><div class="card-h"><h3>Documenti · Torino</h3><span class="muted small">5 documenti</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><button class="chip-f on">Tutti 5</button><button class="chip-f">Aperti 3</button><button class="chip-f">In viaggio 2</button></div>
+          <div class="fbar"><span>Stai vedendo <b>5</b> documenti su 20 · gruppo <b>Torino</b></span><button class="btn sm" data-p="list">Mostra tutti</button></div>
+          <div class="rows">${[1, 2, 3, 4, 5].map(n => `<button class="row" style="--n:${n}"><span><b>Documento 22199000${n}</b><br><small>2${n}/11/2026 · 5.000 pz</small></span><span class="chip ${n % 2 ? 'blue' : 'ok'}">${n % 2 ? 'In viaggio' : 'Consegnato'}</span></button>`).join('')}</div></div>`,
+      tab: () => `
+        <section class="phead"><p class="eyebrow">Sezione</p><h1>${words('Tabella prezzi')}</h1><p class="psub">Sul telefono la tabella diventa a schede</p></section>
+        <div class="card"><div class="card-h"><h3>Listino</h3><span class="muted small">clicca un'intestazione per ordinare</span></div>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">Prodotto</th><th>Prezzo</th><th>Variazione</th><th>Ultimo acquisto</th><th>Spesa</th></tr></thead><tbody>
+          ${[['SB 12/4 con vite', 15.68, '+3,2%', 'bad'], ['SX Plus 8x40', 11.84, '=', ''], ['Tassello DuoPower 10', 9.12, '−1,5%', 'ok']].map(r => `<tr><td class="l"><b>${r[0]}</b><small>codice 0050036</small></td><td><b>${eur(r[1])}</b><small>€ / 100 pz</small></td><td><span class="chip ${r[3]}">${r[2]}</span></td><td>25/11/2026<small>Bologna</small></td><td>${eur(r[1] * 240)}</td></tr>`).join('')}
+          </tbody></table></div></div>`,
+    };
+    let cur = 'home';
+    const order = ['home', 'list', 'tab'];
+    const go = (p, back) => { const main = $('#app'); back = back ?? order.indexOf(p) < order.indexOf(cur); cur = p; $$('.nav-tab').forEach(t => t.classList.toggle('on', t.dataset.p === p));
+      KIT.page(main, p, PAGES[p](), back); KIT.reveal(main); KIT.barCaptions(main); if (p !== 'home') KIT.count(main); };
+    document.addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) return go(p.dataset.p);
+      const a = e.target.closest('[data-act]'); if (!a) return;
+      if (a.dataset.act === 'toast') KIT.toast('Documento salvato nel Google Foglio');
+      if (a.dataset.act === 'busy') { KIT.busy('Leggo 3 documenti…'); setTimeout(() => { KIT.busy(); KIT.toast('3 documenti caricati'); }, 1400); }
+      if (a.dataset.act === 'dlg') KIT.dialog('<form><h3>Finestra di esempio</h3><label class="fld"><small>Campo</small><input placeholder="scrivi qui"></label><div class="row-btn"><button type="button" class="btn sm" data-x>Annulla</button><button type="button" class="btn primary" data-x>Salva</button></div></form>');
+    });
+    go('home'); KIT.spotlight(); KIT.dropFiles(f => KIT.toast(`${f.length} file ricevuti`), 'Rilascia qui i PDF'); KIT.noZoom(); KIT.pwa({ name: 'il gestionale' });
+    requestAnimationFrame(() => KIT.navSync());
+  })();
+  </script>
+</body>
+</html>

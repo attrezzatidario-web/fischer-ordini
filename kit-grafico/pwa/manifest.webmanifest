@@ -1,0 +1,23 @@
+{
+  "name": "NOME COMPLETO DELL'APP",
+  "short_name": "NOME BREVE",
+  "description": "Descrizione in una riga",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d1714",
+  "theme_color": "#1d1714",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Sezione 1", "url": "./?tab=sezione1", "icons": [{ "src": "icone/icona-192.png", "sizes": "192x192" }] }
+  ]
+}
