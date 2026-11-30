@@ -110,7 +110,7 @@
     loadSoglie().then(() => { if (!V.__lstS) { V.__lstS = 1; H.rerender(); } });
     const p = products().find(x => x.cod === V.prod);
     if (!p) return `<div class="card"><div class="empty">Prodotto non trovato</div></div>`;
-    const L = p.L, per = p.per, W = Math.round(Math.max(340, Math.min(1400, (document.querySelector('#app') || document.body).clientWidth - 80))), Hh = W < 600 ? 220 : 280, pad = { l: 64, r: 22, t: 18, b: 34 };
+    const L = p.L, per = p.per, W = Math.round(Math.max(340, Math.min(1400, (document.querySelector('#app') || document.body).clientWidth - 80))), Hh = W < 600 ? 220 : 280, pad = { l: 70, r: 22, t: 26, b: 34 };
     const v = L.map(x => x.unit * per), lo = Math.min(...v, p.soglia || Infinity), hi = Math.max(...v, p.soglia || 0), rg = (hi - lo) || hi * .04 || 1, y0 = lo - rg * .25, y1 = hi + rg * .25;
     const tms = L.map(x => +new Date((x.d || '1970-01-01') + 'T12:00:00')), t0 = Math.min(...tms), t1 = Math.max(...tms), span = t1 - t0;
     const X = i => L.length === 1 ? (pad.l + W - pad.r) / 2 : pad.l + (span ? (tms[i] - t0) / span : i / (L.length - 1)) * (W - pad.l - pad.r);
@@ -119,7 +119,7 @@
     const ticks = [0, 1, 2, 3].map(i => y0 + (y1 - y0) * i / 3);
     const chart = `<svg class="lch-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Andamento del prezzo netto">
       <defs><linearGradient id="lcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14917f" stop-opacity=".22"/><stop offset="1" stop-color="#14917f" stop-opacity="0"/></linearGradient></defs>
-      ${ticks.map(t => `<g class="gy"><line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/><text x="${pad.l - 10}" y="${(Y(t) + 4).toFixed(1)}">${esc(H.eur(t))}</text></g>`).join('')}
+      ${ticks.map(t => `<g class="gy"><line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/><text x="${pad.l - 10}" y="${Y(t).toFixed(1)}">${esc(H.eur(t))}</text></g>`).join('')}
       ${p.soglia ? `<g class="sog"><line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(p.soglia).toFixed(1)}" y2="${Y(p.soglia).toFixed(1)}"/><text x="${W - pad.r}" y="${(Y(p.soglia) - 6).toFixed(1)}">soglia ${esc(H.eur(p.soglia))}</text></g>` : ''}
       ${L.length > 1 ? `<path class="ar" d="${dPath}L${pts[pts.length - 1][0].toFixed(1)} ${Hh - pad.b}L${pts[0][0].toFixed(1)} ${Hh - pad.b}Z"/><path class="ln" d="${dPath}" pathLength="1"/>` : ''}
       ${pts.map((q, i) => `<g class="pt" style="--i:${i}" data-i="${i}"><circle class="hit" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="14"/><circle class="dot" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5"/></g>`).join('')}
@@ -145,10 +145,10 @@
       const tips = JSON.parse(c.dataset.tips || '[]'), tip = c.querySelector('.ltip'), svg = c.querySelector('svg');
       const show = g => { const i = +g.dataset.i, t = tips[i]; if (!t) return; const r = g.querySelector('.dot').getBoundingClientRect(), b = c.getBoundingClientRect();
         tip.innerHTML = `<b>${esc(t[3])}</b><span>${esc(t[0])} · ordine ${esc(t[1])}</span><span>${esc(t[2])} · ${esc(t[4])} pz</span>`; tip.hidden = false;
-        tip.style.transform = `translate3d(${Math.max(8, Math.min(b.width - 190, r.left - b.left - 90)).toFixed(0)}px, ${(r.top - b.top - 76).toFixed(0)}px, 0)`; svg.querySelectorAll('.pt.on').forEach(x => x.classList.remove('on')); g.classList.add('on'); };
+        tip.style.transform = `translate3d(${Math.max(8, Math.min(b.width - 190, r.left - b.left - 90)).toFixed(0)}px, ${(r.top - b.top - 92).toFixed(0)}px, 0)`; svg.querySelectorAll('.pt.on').forEach(x => x.classList.remove('on')); g.classList.add('on'); };
       svg.addEventListener('pointerover', e => { const g = e.target.closest('.pt'); if (g) show(g); });
       svg.addEventListener('pointerleave', () => { tip.hidden = true; svg.querySelectorAll('.pt.on').forEach(x => x.classList.remove('on')); });
-      const lastPt = svg.querySelector('.pt:last-of-type'); if (lastPt && matchMedia('(hover: none)').matches) show(lastPt);
+      svg.addEventListener('click', e => { const g = e.target.closest('.pt'); if (g) show(g); });
     }
     const f = app.querySelector('.lsog'); if (f) {
       f.addEventListener('submit', async e => { e.preventDefault(); const v = +String(f.v.value).replace(',', '.'); if (!(v > 0)) return H.toast('Scrivi un prezzo valido'); try { H.busy('Salvo l\'avviso…'); await saveSoglia(f.dataset.sog, v); H.toast('Avviso salvato'); } catch (er) { H.toast('Avviso salvato solo in questo browser: ' + er.message); } finally { H.busy(); H.rerender(); } });

@@ -651,7 +651,7 @@ body.dragging .dz-ic { animation: dzBob 1.2s var(--ease) infinite alternate; }
 .m-glo { fill: var(--c); opacity: .18; pointer-events: none; }
 .m-still .m-ring, .m-still .m-halo { animation-play-state: paused !important; }
 /* scorrimento: le schede fuori schermo non vengono disegnate */
-.g3b > .card { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+/* (content-visibility tolto: su Chrome per Windows a volte non ridisegnava i riquadri con scorrimento interno) */
 .kp b, [data-count], [data-cents] { font-variant-numeric: tabular-nums; }
 /* pulsazione dei pallini: anello su livello proprio (scala + opacità) invece dell'ombra ridisegnata a ogni fotogramma */
 .mode.tool.on b, .stack-top .dot { animation: none !important; position: relative; }
@@ -1046,3 +1046,5 @@ button.la:hover { transform: translateY(-2px); box-shadow: inset 3px 0 0 var(--c
   .lt td.l:first-child::before { display: none; } .lt td.c { text-align: left; } .lsp { width: 100px; }
   .lal { grid-template-columns: 1fr; }
 }
+.ltip[hidden] { display: none !important; }
+.lch-svg .gy text { dominant-baseline: middle; }
