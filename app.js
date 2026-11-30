@@ -410,7 +410,7 @@
   let tT;
   function toast(m) {
     const o = $('.toast'); if (o) o.remove();
-    const t = document.createElement('div'); t.className = 'toast' + (/^(Google Foglio lento|Il Google Foglio non|Non |Problemi|Lettura non|Accesso non|Dati non|Aggiornamento non|Il link deve|Si possono|Collega prima|L'indirizzo)/.test(m) ? ' err' : ''); t.textContent = m; document.body.appendChild(t);
+    const t = document.createElement('div'); t.className = 'toast' + (/^(Sei senza linea|Google Foglio lento|Il Google Foglio non|Non |Problemi|Lettura non|Accesso non|Dati non|Aggiornamento non|Il link deve|Si possono|Collega prima|L'indirizzo)/.test(m) ? ' err' : ''); t.textContent = m; document.body.appendChild(t);
     clearTimeout(tT); tT = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 4200);
   }
   function busy(m) {
@@ -546,7 +546,8 @@
     try { await reload(); }
     catch (e) {
       if (!cached && !DOCS.size) render();
-      toast(`${cached ? 'Google Foglio lento: mostro i dati salvati in questo browser. ' : 'Dati non caricati. '}Riprovo da solo fra poco…`, true);
+      toast(!navigator.onLine ? (cached ? 'Sei senza linea: mostro gli ultimi dati salvati. Si aggiornano da soli quando torna la linea' : 'Sei senza linea: i dati si caricano appena torna') : `${cached ? 'Google Foglio lento: mostro i dati salvati in questo browser. ' : 'Dati non caricati. '}Riprovo da solo fra poco…`, true);
+      addEventListener('online', () => reload().then(() => toast('Linea tornata: dati aggiornati'), () => { }), { once: true });
       setTimeout(() => reload().then(() => toast('Dati aggiornati dal Google Foglio'), () => toast('Il Google Foglio non risponde: ricarica la pagina più tardi', true)), 15000);
       return;
     }
@@ -652,7 +653,25 @@
   if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, carrier, dt,
     pzNames: () => [...new Set([...Object.values(PZ_LIST), ...orders().map(pzName), ...ddts().map(pzOfD)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it')),
     mailed: d => { d.mail = today(); save([d]).catch(() => { }); } });
+  // apertura da scorciatoia dell'app (?tab=ord|ddt|lst)
+  { const t = new URLSearchParams(location.search).get('tab'); if (/^(ord|ddt|lst)$/.test(t || '')) V.tab = t; if (/[?&](tab|app)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); }
   boot();
+  // ---------- app installabile ----------
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  document.documentElement.classList.toggle('pwa', standalone());
+  let bip = null; const inst = $('#inst');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const showInst = () => { if (inst) inst.hidden = standalone() || !(bip || ios); };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; showInst(); });
+  addEventListener('appinstalled', () => { bip = null; showInst(); toast('App installata: la trovi tra le tue app con il logo fischer'); });
+  showInst();
+  if (inst) inst.addEventListener('click', async () => {
+    if (bip) { bip.prompt(); const r = await bip.userChoice.catch(() => ({})); if (r && r.outcome === 'accepted') bip = null; showInst(); return; }
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<form class="instf"><img src="icone/icona-192.png" alt="" width="72" height="72"><h3>Installa l'app Fischer</h3><ol><li>Tocca <b>Condividi</b> <svg viewBox="0 0 24 24" class="ios-sh"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> nella barra di Safari</li><li>Scorri e scegli <b>Aggiungi alla schermata Home</b></li><li>Tocca <b>Aggiungi</b>: l'icona fischer comparirà tra le tue app</li></ol><div class="row"><button type="button" class="btn primary" data-x>Ho capito</button></div></form>`;
+    document.body.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === d) d.remove(); });
+  });
   // versione nuova pubblicata? (il browser può tenere la pagina in cache fino a 10 minuti): ricarica da sola
   const myVer = (([...document.scripts].map(x => x.src).find(x => /app\.js\?v=/.test(x)) || '').match(/v=(\d+)/) || [])[1];
   let lastCheck = 0;

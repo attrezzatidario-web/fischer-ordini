@@ -146,7 +146,7 @@
     const sig = c.firma ? (() => { const m = c.firma.match(/^data:(image\/[\w+]+);base64,(.+)$/); return m ? { m: m[1], b64: m[2] } : null; })() : null;
     const html = bodyHtml(c, { ...v, html: { ...v.html } , dettagli: v.dettagli }, !!sig);
     const fixDet = h => h.replace('{dettagli}', v.dettagli);
-    const fr = g.querySelector('iframe'); fr.srcdoc = fixDet(html).replace('cid:firma@fischer-ordini', c.firma || '');
+    const fr = g.querySelector('iframe'); fr.srcdoc = fixDet(html).replace('cid:firma@fischer-ordini', c.firma || '').replace('</head>', '<style>@media (max-width:520px){body{zoom:.55}} img{max-width:100%;height:auto}</style></head>');
     g.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === g) g.remove(); if (e.target.closest('[data-mset]')) { g.remove(); settings(() => open(d)); } });
     g.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); const btn = e.submitter || g.querySelector('.btn.primary'); btn.disabled = true;

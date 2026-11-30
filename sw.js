@@ -1,0 +1,27 @@
+/* Service worker dell'app Fischer: la rende installabile, apre subito e funziona anche senza linea.
+   - pagina: prima la rete (versione sempre aggiornata), se manca la linea l'ultima salvata
+   - file con ?v=…: dalla memoria (non cambiano mai), gli altri file: memoria + aggiornamento in sottofondo
+   - Google Apps Script, Shippeo e mappe esterne: mai in memoria */
+const CACHE = 'fischer-app-v1';
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png', 'favicon.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(K => Promise.all(K.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+const tooOld = async () => { const c = await caches.open(CACHE), K = await c.keys(); if (K.length > 160) await Promise.all(K.slice(0, K.length - 160).map(k => c.delete(k))); };
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (r.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/')) {
+    e.respondWith((async () => {
+      try { const n = await fetch(r, { cache: 'no-store' }); if (n.ok && r.mode === 'navigate') { const c = await caches.open(CACHE); c.put('index.html', n.clone()); } return n; }
+      catch { return (await caches.match('index.html')) || (await caches.match('./')) || Response.error(); }
+    })());
+    return;
+  }
+  const versioned = /[?&]v=\d+/.test(u.search);
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE), hit = await c.match(r);
+    const net = fetch(r).then(n => { if (n.ok) { c.put(r, n.clone()); tooOld(); } return n; });
+    if (hit) { if (!versioned) e.waitUntil(net.catch(() => { })); return hit; }
+    try { return await net; } catch { return Response.error(); }
+  })());
+});
