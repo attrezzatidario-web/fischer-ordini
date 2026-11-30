@@ -656,6 +656,11 @@
   // apertura da scorciatoia dell'app (?tab=ord|ddt|lst)
   { const t = new URLSearchParams(location.search).get('tab'); if (/^(ord|ddt|lst)$/.test(t || '')) V.tab = t; if (/[?&](tab|app)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); }
   boot();
+  // ---------- niente zoom della pagina sul telefono (resta solo sulla mappa) ----------
+  const onMap = e => e.target && e.target.closest && e.target.closest('.it2');
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => { if (!onMap(e)) e.preventDefault(); }, { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !onMap(e)) e.preventDefault(); }, { passive: false });
+  let lastTap = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTap < 320 && !onMap(e) && !e.target.closest('input, textarea, select')) e.preventDefault(); lastTap = n; }, { passive: false });
   // ---------- app installabile ----------
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

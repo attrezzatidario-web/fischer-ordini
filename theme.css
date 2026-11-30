@@ -1095,3 +1095,7 @@ html.pwa .nav-tab, html.pwa .btn, html.pwa .tool { -webkit-user-select: none; us
 @media (max-width: 350px) { .nav-tab { padding-left: 8px !important; padding-right: 8px !important; font-size: 12.5px !important; } }
 @media (min-width: 561px) and (max-width: 900px) { .lt tbody tr { grid-template-columns: repeat(4, minmax(0, 1fr)); } .lt td.l:first-child { grid-column: 1 / -1; } .lt-acq tbody tr { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 980px) { .main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; } }
+/* niente zoom della pagina sul telefono: niente doppio tocco, testo che non si ingrandisce da solo */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.it2, .it2 * { touch-action: pan-y; } .it2.zoomed, .it2.zoomed * { touch-action: none; }
+@media (max-width: 980px) { input, select, textarea { font-size: 16px !important; } }
