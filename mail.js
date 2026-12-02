@@ -257,6 +257,7 @@
     const subject = fill(c.oggetto || DEF.oggetto, v.plain);
     g.innerHTML = `<form class="mailf"><h3>Mail al piazzale · ${esc(v.pz)}</h3>
       ${to.length ? '' : `<p class="warn">Per <b>${esc(v.pz)}</b> non ci sono indirizzi: aggiungili in «Indirizzi e firma».</p>`}
+      ${H.cmpBad && H.cmpBad(d).length ? `<p class="warn bad"><b>Attenzione: il DDT non coincide con la conferma d'ordine</b> (${H.cmpBad(d).map(r => esc(r.cod + ' ' + r.st[1])).join(', ')}). Controlla prima di inviare.</p>` : ''}
       ${d.track ? '' : '<p class="warn">Questo DDT non ha ancora il link di tracciamento: nella mail scriverò che sarà disponibile a breve.</p>'}
       ${c.firma ? '' : '<p class="warn">Firma non ancora caricata: aggiungila in «Indirizzi e firma» (basta trascinare la tua mail di esempio).</p>'}
       <div class="mail-meta"><div><small>A</small><span>${to.length ? to.map(x => `<i title="${esc(x.e)}">${esc(x.n || x.e)}</i>`).join('') : '—'}</span></div>

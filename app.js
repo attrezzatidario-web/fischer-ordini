@@ -123,22 +123,47 @@
     if (o.ivaPct != null && o.iva != null && !same(r2(o.imponibile * o.ivaPct / 100), o.iva)) A.push({ t: 'warn', h: 'IVA diversa dal calcolo', d: `${o.ivaPct}% di ${eur(o.imponibile)} = ${eur(r2(o.imponibile * o.ivaPct / 100))}, sul documento ${eur(o.iva)}.` });
     if (o.totale != null && o.iva != null && !same(r2(o.imponibile + o.iva), o.totale)) A.push({ t: 'warn', h: 'Totale diverso dal calcolo', d: `Imponibile + IVA = ${eur(r2(o.imponibile + o.iva))}, sul documento ${eur(o.totale)}.` });
     const sh = shipped(o), over = R.filter(x => (sh.get(x.cod) || 0) > x.q);
-    if (over.length) A.push({ t: 'warn', h: 'Spedito più del confermato', d: over.map(x => `${x.cod}: ${num(sh.get(x.cod))} spediti su ${num(x.q)}`).join(' · ') });
+    // (quantità in più e articoli non ordinati: vedi «Consegnato diverso dall'ordinato» più sotto)
     if (late(o)) A.push({ t: 'warn', h: 'In ritardo', d: `Consegna prevista il ${dt(dueOf(o))}${etaOf(o) ? ' (dal corriere)' : ''}${ddtsOf(o).length ? ', spedito solo in parte' : tkIdx(o) >= 0 ? ', ancora in viaggio' : ', nessun DDT ancora'}.` });
     else if (open(o) && etaOf(o) && nextDel(o) && etaOf(o) > nextDel(o)) A.push({ t: 'info', h: 'Consegna posticipata', d: `Fischer prevedeva il ${dt(nextDel(o))}, il corriere ora indica il ${dt(etaOf(o))}.` });
     const sl = shortOf(o, sh); if (ddtsOf(o).length && sl.length && open(o)) A.push({ t: 'info', h: 'Consegna parziale', d: `Ancora da spedire: ${sl.map(x => `${x.cod} ${num(x.r)} ${x.um}`).join(' · ')}.` });
     if (open(o) && ddtsOf(o).length && !trkOf(o)) A.push({ t: 'info', h: 'Link di tracciamento da inserire', d: 'Incolla il link del corriere nella sezione Spedizioni.' });
     if (o.spese > 0) A.push({ t: 'info', h: 'Spese di spedizione', d: `${eur(o.spese)} addebitati (ordine sotto la soglia di porto franco).` });
     if (/anticip/i.test(o.pagamento || '') && o.stato === 'confermato' && !ddtsOf(o).length) A.push({ t: 'info', h: 'Pagamento anticipato', d: 'Da pagare prima della spedizione.' });
+    { const om = new Map(), sm = new Map(); (o.righe || []).forEach(r => om.set(ck(r.cod), (om.get(ck(r.cod)) || 0) + (+r.q || 0)));
+      ddtsOf(o).forEach(x => (x.righe || []).forEach(r => { const k = ck(r.cod), e = sm.get(k) || { cod: r.cod, q: 0 }; e.q += +r.q || 0; sm.set(k, e); }));
+      const extra = [...sm].filter(([k, v]) => v.q > (om.get(k) || 0));
+      if (extra.length) A.push({ t: 'warn', h: 'Consegnato diverso dall\'ordinato', d: extra.map(([k, v]) => `${v.cod}: consegnati ${num(v.q)}${om.has(k) ? ' su ' + num(om.get(k)) + ' ordinati' : ' ma non ordinato'}`).join(' · ') + '.' }); }
     return A;
   }
+  // confronto articolo per articolo: DDT ↔ conferma d'ordine (tenendo conto dei DDT precedenti dello stesso ordine)
+  const ck = c => String(c || '').replace(/\D/g, '').replace(/^0+/, '') || String(c || '');
+  function cmpD(d) {
+    const o = ordOf(d); if (!o) return null;
+    const before = ddtsOf(o).filter(x => x.id !== d.id && ((x.data || '') < (d.data || '') || ((x.data || '') === (d.data || '') && String(x.num) < String(d.num))));
+    const sum = (L, M) => { L.forEach(r => { const k = ck(r.cod), e = M.get(k) || { cod: r.cod, desc: r.desc, q: 0, um: r.um }; e.q += +r.q || 0; M.set(k, e); }); return M; };
+    const ord = sum(o.righe || [], new Map()), inD = sum(d.righe || [], new Map()), prev = new Map();
+    before.forEach(x => sum(x.righe || [], prev));
+    return [...new Set([...ord.keys(), ...inD.keys()])].map(k => {
+      const a = ord.get(k), b = inD.get(k), p = prev.has(k) ? prev.get(k).q : 0, oq = a ? a.q : 0, q = b ? b.q : 0, rest = oq - p - q, x = b || a;
+      let st;
+      if (!a) st = ['bad', 'Non ordinato', `${x.cod} ${x.desc}: ${num(q)} ${x.um} nel DDT ma non nella conferma d'ordine`];
+      else if (!b) st = oq - p > 0 ? ['wait', `Da spedire ${num(oq - p)}`] : ['ok', 'Già spedito'];
+      else if (a.um && b.um && String(a.um).toUpperCase() !== String(b.um).toUpperCase()) st = ['bad', 'Unità diversa', `${x.cod}: ordinato in ${a.um}, consegnato in ${b.um}`];
+      else if (rest < 0) st = ['bad', `${num(-rest)} in più`, `${x.cod} ${x.desc}: consegnati ${num(q)} ${x.um}${p ? ` (più ${num(p)} già spediti)` : ''} su ${num(oq)} ordinati`];
+      else if (rest > 0) st = ['wait', `Ne mancano ${num(rest)}`];
+      else st = ['ok', 'Coincide'];
+      return { cod: x.cod, desc: (a || b).desc, um: (a || b).um, oq, p, q, rest, st, inD: !!b };
+    }).sort((m, n) => (n.inD - m.inD) || String(m.cod).localeCompare(String(n.cod)));
+  }
+  const cmpBad = d => (cmpD(d) || []).filter(r => r.st[0] === 'bad');
   function checksD(d) {
     const A = [], o = ordOf(d);
     if (!d.ord) A.push({ t: 'warn', h: 'Numero d\'ordine non indicato', d: 'Il DDT non riporta il numero d\'ordine Fischer: non si può collegare.' });
     else if (!o) A.push({ t: 'warn', h: 'Conferma d\'ordine non caricata', d: `Il DDT si riferisce all'ordine ${d.ord}${d.ordData ? ' del ' + dt(d.ordData) : ''}: carica quella conferma e si collegano da soli.` });
     else {
-      const oc = new Set(o.righe.map(x => x.cod)), fuori = d.righe.filter(x => !oc.has(x.cod));
-      if (fuori.length) A.push({ t: 'warn', h: 'Articoli non presenti nell\'ordine', d: `${fuori.map(x => x.cod + ' ' + x.desc).join(', ')}: non sono nella conferma ${o.num}.` });
+      const bad = cmpBad(d);
+      if (bad.length) A.push({ t: 'warn', h: 'Il DDT non coincide con la conferma d\'ordine', d: bad.map(r => r.st[2]).join(' · ') + '.' });
       if (String(canonPz(d)).toUpperCase() !== String(canonPz(o)).toUpperCase() && canonPz(d) && canonPz(o)) A.push({ t: 'warn', h: 'Destinazione diversa dall\'ordine', d: `Il DDT va a «${d.pz}», la conferma d'ordine a «${o.pz}».` });
     }
     if (d.colli && d.colliN && d.colliN.length && d.colliN.length !== d.colli) A.push({ t: 'warn', h: 'Segnacolli e colli non coincidono', d: `${plur(d.colli, 'collo dichiarato', 'colli dichiarati')}, ${plur(d.colliN.length, 'segnacollo', 'segnacolli')} sul documento.` });
@@ -206,7 +231,7 @@
   }
   function rowD(d) {
     const o = ordOf(d);
-    return `<button type="button" class="or d" data-open="${esc(d.id)}"><span><b>DDT ${esc(d.num)}</b><small>${esc(dt(d.data))}</small></span><span><b>${esc(pzOfD(d))}</b><small>${['ordine ' + (d.ord || '—'), d.colli ? plur(d.colli, 'collo', 'colli') : '', carrier(d.corriere), num(d.righe.reduce((s, x) => s + x.q, 0)) + ' pz'].filter(Boolean).map(esc).join(' · ')}</small></span><span class="cs">${o ? '' : '<span class="chip late">Conferma non caricata</span>'}${tkProb(d) ? '<span class="chip late">Problema</span>' : tkIdx(d) === 4 ? '<span class="chip ok">Consegnato</span>' : d.track ? `<span class="chip blue">${esc(tkLabel(d))}</span>` : '<span class="chip">Senza tracciamento</span>'}${stepper(d, true)}</span></button>`;
+    return `<button type="button" class="or d" data-open="${esc(d.id)}"><span><b>DDT ${esc(d.num)}</b><small>${esc(dt(d.data))}</small></span><span><b>${esc(pzOfD(d))}</b><small>${['ordine ' + (d.ord || '—'), d.colli ? plur(d.colli, 'collo', 'colli') : '', carrier(d.corriere), num(d.righe.reduce((s, x) => s + x.q, 0)) + ' pz'].filter(Boolean).map(esc).join(' · ')}</small></span><span class="cs">${o ? (cmpBad(d).length ? '<span class="chip late">⚠ Non coincide con l\'ordine</span>' : '') : '<span class="chip late">Conferma non caricata</span>'}${tkProb(d) ? '<span class="chip late">Problema</span>' : tkIdx(d) === 4 ? '<span class="chip ok">Consegnato</span>' : d.track ? `<span class="chip blue">${esc(tkLabel(d))}</span>` : '<span class="chip">Senza tracciamento</span>'}${stepper(d, true)}</span></button>`;
   }
 
   function overview() {
@@ -280,10 +305,27 @@
         <div class="note"><input type="text" id="note" placeholder="Aggiungi una nota (es. merce arrivata, collo danneggiato…)" autocomplete="off"><button type="button" class="btn sm" data-note="${esc(o.id)}">Aggiungi</button></div></div></div></div>`;
   }
 
+  // riquadro rosso in alto quando il DDT non coincide con la conferma d'ordine
+  function cmpAlert(d) {
+    const bad = cmpBad(d); if (!bad.length) return '';
+    return `<div class="cmp-alert" role="alert"><div class="cmp-ic">!</div><div><b>Il DDT non coincide con la conferma d'ordine ${esc(ordOf(d).num)}</b>
+      <ul>${bad.map(r => `<li><span class="pdc">${pf(r.cod)}<span><b>${esc(r.st[1])}</b> ${esc(r.desc)} <em class="cmp-cod">${esc(r.cod)}</em><small>ordinati ${num(r.oq)}${r.p ? ` · già spediti ${num(r.p)}` : ''} · in questo DDT ${num(r.q)} ${esc(r.um || '')}</small></span></span></li>`).join('')}</ul>
+      <p>Controlla con Fischer prima di inoltrare il DDT al piazzale.</p></div></div>`;
+  }
+  // confronto articolo per articolo
+  function cmpCard(d) {
+    const R = cmpD(d), o = ordOf(d), nb = R.filter(r => r.st[0] === 'bad').length;
+    const chip = r => `<span class="chip ${({ bad: 'late', wait: 'soon', ok: 'ok' })[r.st[0]]}">${r.st[0] === 'ok' ? '✓ ' : r.st[0] === 'bad' ? '⚠ ' : ''}${esc(r.st[1])}</span>`;
+    return `<div class="card cmp ${nb ? 'has-bad' : ''}"><div class="card-h"><h3>Articoli · confronto con l'ordine ${esc(o.num)}</h3><span class="muted small">${nb ? `<b class="cmp-n">${plur(nb, 'differenza', 'differenze')}</b>` : '✓ coincide con la conferma d\'ordine'}</span></div>
+      <div class="mx-wrap"><table class="mx cmp-t"><thead><tr><th class="l">Articolo</th><th>Ordinato</th><th>Già spedito</th><th>In questo DDT</th><th class="c">Esito</th></tr></thead><tbody>
+      ${R.map((r, i) => `<tr class="cmp-${r.st[0]}${r.inD ? '' : ' cmp-out'}" style="--n:${i}"><td class="l" data-label="Articolo"><span class="pdc">${pf(r.cod)}<span><b>${esc(r.desc)}</b><small>${esc(r.cod)}</small></span></span></td>
+        <td data-label="Ordinato">${r.oq ? num(r.oq) : '—'}</td><td data-label="Già spedito">${r.p ? num(r.p) : '—'}</td><td data-label="In questo DDT"><b>${r.inD ? num(r.q) + ' ' + esc(String(r.um || '').toLowerCase()) : '—'}</b></td><td class="c" data-label="Esito">${chip(r)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }
   function ddtDetail(d) {
     const o = ordOf(d), C = checksD(d), oq = new Map(o ? o.righe.map(x => [x.cod, x.q]) : []);
     const kv = [['Destinatario', d.dest.rs], ['Indirizzo', [d.dest.via, [d.dest.cap, d.dest.citta, d.dest.prov].filter(Boolean).join(' ')].filter(Boolean).join(' · ')], ['Corriere', carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Peso', d.peso ? num(d.peso, 3) + ' kg' : ''], ['N. consegna Fischer', d.consegna], ['Porto / resa', d.porto], ['Causale', d.causale], ['Magazzino Fischer', d.magForn], ['N. cliente', d.cliente]].filter(([, v]) => v);
     return `${crumbs([['DDT', 'data-pzback'], [pzOfD(d), `data-fpz="${esc(pzOfD(d))}"`], ['DDT ' + d.num, '']])}<div class="back"><button type="button" class="btn sm" data-back>‹ Indietro</button>${o ? '' : '<span class="chip late">Conferma non caricata</span>'}<span class="chip ${d.track ? 'blue' : ''}">${d.track ? 'Con tracciamento' : 'Senza tracciamento'}</span><span class="sp"></span>${d.mail ? `<span class="chip ok" title="Ultima mail preparata">Mail il ${esc(dt(d.mail))}</span>` : ''}<button type="button" class="btn sm primary" data-mail="${esc(d.id)}">✉ Mail al piazzale</button>${d.pdf ? `<a class="btn sm" href="${esc(d.pdf)}" target="_blank" rel="noopener noreferrer">Apri PDF</a>` : ''}<button type="button" class="btn sm danger" data-del="${esc(d.id)}">Elimina</button></div>
+      ${cmpAlert(d)}
       <div class="card"><div class="card-h"><h3>DDT ${esc(d.num)} · ${esc(pzOfD(d))}</h3><span class="muted small">del ${esc(dt(d.data))}</span></div>
         <div class="kv">${kv.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
         <div class="acts"><div class="fld"><small>Conferma d'ordine</small>${o ? `<button type="button" class="chip-f" data-open="${esc(o.id)}">Ordine ${esc(o.num)} del ${esc(dt(o.data))} ›</button>` : `<b>${d.ord ? 'ordine ' + esc(d.ord) + ' non ancora caricato' : 'non indicata'}</b>`}</div>
@@ -291,8 +333,7 @@
         ${d.colliN && d.colliN.length ? `<div class="fld" style="margin-top:6px"><small>Segnacollo</small><b>${d.colliN.map(esc).join(' · ')}</b></div>` : ''}
         ${d.istr ? `<p class="muted small" style="margin:12px 0 0">${esc(d.istr)}</p>` : ''}</div>
       <div class="card"><div class="card-h"><h3>Spedizione</h3><span class="muted small">${esc(tkLabel(d) || 'senza tracciamento')}</span></div>${trkPanel('d', d)}</div>
-      <div class="card"><div class="card-h"><h3>Articoli consegnati</h3><span class="muted small">${plur(d.righe.length, 'riga', 'righe')}</span></div><div class="mx-wrap"><table class="mx"><thead><tr><th class="l">Codice</th><th class="l">Descrizione</th><th>Quantità</th>${o ? '<th>Nella conferma</th>' : ''}</tr></thead><tbody>
-        ${d.righe.map(x => `<tr><td class="l">${esc(x.cod)}</td><td class="l"><span class="pdc">${pf(x.cod)}<span>${esc(x.desc)}${x.ean ? `<small>EAN ${esc(x.ean)}</small>` : ''}</span></span></td><td><b>${num(x.q)} ${esc(x.um)}</b></td>${o ? `<td>${oq.has(x.cod) ? num(oq.get(x.cod)) : '<span class="chip late">non c\'è</span>'}</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
+      ${o ? cmpCard(d) : `<div class="card"><div class="card-h"><h3>Articoli consegnati</h3><span class="muted small">${plur(d.righe.length, 'riga', 'righe')}</span></div><div class="mx-wrap"><table class="mx"><thead><tr><th class="l">Codice</th><th class="l">Descrizione</th><th>Quantità</th></tr></thead><tbody>${d.righe.map(x => `<tr><td class="l">${esc(x.cod)}</td><td class="l"><span class="pdc">${pf(x.cod)}<span>${esc(x.desc)}${x.ean ? `<small>EAN ${esc(x.ean)}</small>` : ''}</span></span></td><td><b>${num(x.q)} ${esc(x.um)}</b></td></tr>`).join('')}</tbody></table></div></div>`}
       <div class="card"><div class="card-h"><h3>Controlli</h3><span class="muted small">${C.some(c => c.t === 'warn') ? 'da verificare' : 'tutto torna'}</span></div>${ckHtml(C, 'Articoli e destinazione coincidono con la conferma d\'ordine')}</div>`;
   }
   const PZ_LIST = { RM: 'San Cesareo', TO: 'Torino', VE: 'Venezia', VR: 'Verona', MI: 'Gorgonzola', RA: 'Ravenna', RN: 'Rimini', BO: 'Bologna', PI: 'Pisa', TE: 'Corropoli', PE: 'Pescara' };
@@ -653,7 +694,7 @@
 
   window.FO = { docs: () => DOCS, checksO, checksD, reload, save };
   if (window.FLST) FLST.use({ orders, pzName, dt, esc, num, eur, words, post, mode, toast, busy, rerender: () => render() });
-  if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, tkIdx, carrier, dt,
+  if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, tkIdx, carrier, dt, cmpBad,
     pzNames: () => [...new Set([...Object.values(PZ_LIST), ...orders().map(pzName), ...ddts().map(pzOfD)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it')),
     mailed: d => { d.mail = today(); save([d]).catch(() => { }); } });
   // apertura da scorciatoia dell'app (?tab=ord|ddt|lst)
