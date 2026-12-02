@@ -64,14 +64,36 @@
 
   // ---------- grafica ----------
   const esc = s => H.esc(s);
-  const spark = (L, per, w = 120, h = 30) => {
-    if (L.length < 2) return `<svg class="lsp" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="4" x2="${w - 4}" y1="${h / 2}" y2="${h / 2}" class="flat"/><circle cx="${w - 4}" cy="${h / 2}" r="2.6"/></svg>`;
-    const v = L.map(x => x.unit * per), mn = Math.min(...v), mx = Math.max(...v), r = mx - mn || mx * .02 || 1;
-    const P = v.map((y, i) => [4 + i / (v.length - 1) * (w - 8), h - 5 - (y - mn) / r * (h - 10)]);
-    const d = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-    const up = v[v.length - 1] > v[v.length - 2] * 1.005, dn = v[v.length - 1] < v[v.length - 2] * .995;
-    return `<svg class="lsp ${up ? 'up' : dn ? 'dn' : ''}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="ar" d="${d}L${P[P.length - 1][0].toFixed(1)} ${h}L${P[0][0].toFixed(1)} ${h}Z"/><path class="ln" d="${d}" pathLength="1"/><circle cx="${P[P.length - 1][0].toFixed(1)}" cy="${P[P.length - 1][1].toFixed(1)}" r="2.8"/></svg>`;
+  // curva morbida che non «sfora» mai (monotona: niente picchi finti tra un punto e l'altro)
+  const smooth = P => {
+    const f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+    if (P.length < 3) return P.map((q, i) => (i ? 'L' : 'M') + f(q)).join('');
+    const n = P.length, d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / ((P[i + 1][0] - P[i][0]) || 1));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) { if (!d[i]) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], t = a * a + b * b; if (t > 9) { const k = 3 / Math.sqrt(t); m[i] = k * a * d[i]; m[i + 1] = k * b * d[i]; } }
+    let s = 'M' + f(P[0]);
+    for (let i = 0; i < n - 1; i++) { const dx = (P[i + 1][0] - P[i][0]) / 3; s += `C${f([P[i][0] + dx, P[i][1] + m[i] * dx])} ${f([P[i + 1][0] - dx, P[i + 1][1] - m[i + 1] * dx])} ${f(P[i + 1])}`; }
+    return s;
   };
+  // mini-grafico del listino: scala con un minimo del ±4% (un centesimo di differenza non diventa una montagna),
+  // colore secondo l'andamento complessivo, linea che si disegna, area che sale, punto finale con un'onda
+  const spark = (L, per, w = 132, h = 34) => {
+    const v = L.map(x => x.unit * per);
+    if (v.length < 2) return `<svg class="lsp one" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line class="base" x1="6" x2="${w - 8}" y1="${h / 2}" y2="${h / 2}"/><circle class="halo" cx="${w - 8}" cy="${h / 2}" r="6"/><circle class="end" cx="${w - 8}" cy="${h / 2}" r="3.2"/><text x="6" y="${h / 2 - 6}">primo acquisto</text></svg>`;
+    const mn = Math.min(...v), mx = Math.max(...v), avg = v.reduce((a, b) => a + b, 0) / v.length, rg = Math.max(mx - mn, avg * .08), mid = (mx + mn) / 2;
+    const top = 5, bot = h - 5, Y = y => bot - ((y - (mid - rg / 2)) / rg) * (bot - top);
+    const P = v.map((y, i) => [6 + i / (v.length - 1) * (w - 14), Y(y)]), d = smooth(P), e = P[P.length - 1];
+    const tr = (v[v.length - 1] - v[0]) / v[0] * 100, cls = tr >= .5 ? 'up' : tr <= -.5 ? 'dn' : 'eq';
+    const tip = `${H.eur(v[0])} → ${H.eur(v[v.length - 1])} · min ${H.eur(mn)} · max ${H.eur(mx)} · ${v.length} acquisti`;
+    return `<svg class="lsp ${cls}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(tip)}"><title>${esc(tip)}</title>
+      <line class="base" x1="6" x2="${w - 8}" y1="${P[0][1].toFixed(1)}" y2="${P[0][1].toFixed(1)}"/>
+      <path class="ar" d="${d}L${e[0].toFixed(1)} ${h}L${P[0][0].toFixed(1)} ${h}Z" fill="url(#lsg-${cls})"/>
+      <path class="ln" d="${d}" pathLength="1"/>
+      <circle class="halo" cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="6"/><circle class="end" cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="3.2"/></svg>`;
+  };
+  const sparkDefs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${[['up', '#e0483c'], ['dn', '#1f9d6b'], ['eq', '#5f7391']].map(([k, c]) => `<linearGradient id="lsg-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".26"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs></svg>`;
   const chip = p => !p.prev ? '<span class="lch">—</span>' : Math.abs(p.ch) < .05 ? '<span class="lch eq">= invariato</span>' : `<span class="lch ${p.ch > 0 ? 'up' : 'dn'}">${p.ch > 0 ? '▲' : '▼'} ${H.num(Math.abs(p.ch), 1)}%</span>`;
   const unitLbl = p => `€ / ${p.per > 1 ? H.num(p.per) + ' ' : ''}${esc(String(p.umP || 'pz').toLowerCase())}`;
 
@@ -100,7 +122,7 @@
         <div class="lk ${dn ? 'good' : ''}"><small>Prezzi scesi</small><b>${H.num(dn)}</b><span>rispetto all'acquisto precedente</span></div></div>
       ${A.length ? `<div class="card"><div class="card-h"><h3>Avvisi sui prezzi</h3><span class="muted small">${H.num(A.length)}</span></div><div class="lal">${A.slice(0, V.lalAll ? 999 : 6).map(a => `<button type="button" class="la ${a.l}" data-prod="${esc(a.p.cod)}"><i></i>${pf(a.p.cod, false)}<span><b>${esc(a.p.desc || a.p.cod)}</b><small>${esc(a.t)}</small></span><em>${esc(a.p.cod)}</em></button>`).join('')}</div>${A.length > 6 && !V.lalAll ? '<div style="text-align:center;margin-top:10px"><button type="button" class="btn sm" data-lalall>Mostra tutti gli avvisi</button></div>' : ''}</div>` : ''}
       <div class="card"><div class="card-h"><h3>Listino</h3><span class="muted small">prezzo netto pagato · ${q ? `${H.num(P.length)} su ${H.num(all.length)}` : 'clicca un prodotto per i dettagli'}</span></div>
-        <div class="lt-wrap"><table class="lt"><thead><tr>${th('desc', 'Prodotto', 'l')}${th('now', 'Ultimo prezzo')}${th('ch', 'Variazione')}<th class="c">Andamento</th>${th('d', 'Ultimo acquisto')}${th('q', 'Pezzi acquistati')}${th('spend', 'Spesa')}${th('a', 'Avvisi', 'c')}</tr></thead>
+        <div class="lt-wrap">${sparkDefs}<table class="lt"><thead><tr>${th('desc', 'Prodotto', 'l')}${th('now', 'Ultimo prezzo')}${th('ch', 'Variazione')}<th class="c">Andamento</th>${th('d', 'Ultimo acquisto')}${th('q', 'Pezzi acquistati')}${th('spend', 'Spesa')}${th('a', 'Avvisi', 'c')}</tr></thead>
         <tbody>${P.map((p, i) => `<tr data-prod="${esc(p.cod)}" style="--n:${Math.min(i, 20)}" tabindex="0"><td class="l" data-label="Prodotto"><span class="pdc">${pf(p.cod, false)}<span><b>${esc(p.desc || p.cod)}</b><small>${esc(p.cod)} · ${p.L.length === 1 ? '1 acquisto' : H.num(p.L.length) + ' acquisti'}</small></span></span></td>
           <td data-label="Ultimo prezzo"><b class="lp">${H.eur(p.now)}</b><small>${unitLbl(p)}</small></td><td data-label="Variazione">${chip(p)}</td><td class="c" data-label="Andamento">${spark(p.L, p.per)}</td>
           <td data-label="Ultimo acquisto">${esc(H.dt(p.last.d))}<small>${esc(p.last.pz)}</small></td><td data-label="Pezzi acquistati">${H.num(p.q)}</td><td data-label="Spesa"><b>${H.eur(p.spend)}</b></td>
@@ -116,7 +138,7 @@
     const tms = L.map(x => +new Date((x.d || '1970-01-01') + 'T12:00:00')), t0 = Math.min(...tms), t1 = Math.max(...tms), span = t1 - t0;
     const X = i => L.length === 1 ? (pad.l + W - pad.r) / 2 : pad.l + (span ? (tms[i] - t0) / span : i / (L.length - 1)) * (W - pad.l - pad.r);
     const Y = y => pad.t + (1 - (y - y0) / (y1 - y0)) * (Hh - pad.t - pad.b);
-    const pts = v.map((y, i) => [X(i), Y(y)]), dPath = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+    const pts = v.map((y, i) => [X(i), Y(y)]), dPath = smooth(pts);
     const ticks = [0, 1, 2, 3].map(i => y0 + (y1 - y0) * i / 3);
     const chart = `<svg class="lch-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Andamento del prezzo netto">
       <defs><linearGradient id="lcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14917f" stop-opacity=".22"/><stop offset="1" stop-color="#14917f" stop-opacity="0"/></linearGradient></defs>

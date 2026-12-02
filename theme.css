@@ -1160,3 +1160,35 @@ html.pfx-on { overflow: hidden; }
 .pfx-hint { margin: 0; padding: 0 18px 12px; font-size: 12px; color: #9aa0a8; }
 @media (max-width: 560px) { .pfx { padding: 0; } .pfx-card { border-radius: 0; height: 100%; width: 100%; } .pfx-stage { height: auto; } }
 @media (prefers-reduced-motion: reduce) { .pf img, .pfh-img > img, .pfx-card, .pfx-bg { transition: none !important; } }
+
+/* ===== mini-grafici del listino, versione 2: curve morbide, colore per andamento, animazione a tempo ===== */
+.lsp { --c: #5f7391; width: 132px; height: 34px; overflow: visible; }
+.lsp.up { --c: #e0483c; } .lsp.dn { --c: #1f9d6b; }
+.lsp .base { stroke: color-mix(in srgb, var(--c) 30%, transparent); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
+.lsp .ln { stroke: var(--c) !important; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.lsp .ar { opacity: 1; fill-opacity: 1; }
+.lsp .ar:not([fill]) { fill: none; }
+.lsp .end { fill: var(--c) !important; stroke: #fff; stroke-width: 1.6; }
+.lsp .halo { fill: var(--c) !important; opacity: 0; }
+.lsp.one text { font-size: 9.5px; fill: #9aa0a8; letter-spacing: .02em; }
+.lsp.one .base { stroke: #cdd2d8; }
+/* entrata: la linea si disegna, l'area sale dal basso, il punto finale «atterra» e manda un'onda */
+.lt tbody tr .lsp .ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lspDraw 1s cubic-bezier(.65, 0, .35, 1) forwards; animation-delay: calc(.12s + var(--n, 0) * 45ms); }
+.lt tbody tr .lsp .ar { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; transform: scaleY(.3); animation: lspArea .9s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(.32s + var(--n, 0) * 45ms); }
+.lt tbody tr .lsp .base { opacity: 0; animation: lspFade .5s ease forwards; animation-delay: calc(.05s + var(--n, 0) * 45ms); }
+.lt tbody tr .lsp .end { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: lspPop .5s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(1s + var(--n, 0) * 45ms); }
+.lt tbody tr .lsp .halo { transform-box: fill-box; transform-origin: center; animation: lspWave 1.1s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(1.08s + var(--n, 0) * 45ms); }
+.lt tbody tr .lsp.one text { opacity: 0; animation: lspFade .5s ease forwards; animation-delay: calc(.2s + var(--n, 0) * 45ms); }
+@keyframes lspArea { to { opacity: 1; transform: none; } }
+@keyframes lspFade { to { opacity: 1; } }
+@keyframes lspPop { to { transform: none; } }
+@keyframes lspWave { 0% { opacity: .35; transform: scale(.4); } 100% { opacity: 0; transform: scale(2.2); } }
+/* passando sopra la riga: linea più decisa, punto più grande */
+.lsp .ln, .lsp .end { transition: stroke-width .25s, r .25s; }
+@media (hover: hover) { .lt tbody tr:hover .lsp .ln { stroke-width: 2.6; } .lt tbody tr:hover .lsp .end { r: 4; } }
+/* la pagina già aperta che si aggiorna in sottofondo non rifà l'animazione */
+#app.settled .lt tbody tr .lsp * { animation: none !important; opacity: 1; transform: none; stroke-dashoffset: 0; }
+#app.settled .lt tbody tr .lsp .halo { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .lt tbody tr .lsp * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } .lt tbody tr .lsp .halo { opacity: 0 !important; } }
+@media (max-width: 980px) { .lsp { width: 112px; } }
+.lsp.eq .ar { fill: url(#lsg-eq) !important; } .lsp.up .ar { fill: url(#lsg-up) !important; } .lsp.dn .ar { fill: url(#lsg-dn) !important; }
