@@ -71,7 +71,7 @@
       const L = ddtsOf(d), sh = shipped(d);
       return { 'Ordine': d.num, 'Data': d.data, 'Piazzale': pzName(d), 'Destinatario': d.dest.rs, 'Città': [d.dest.citta, d.dest.prov].filter(Boolean).join(' '), 'Stato': stLabel(d), 'Articoli': d.righe.map(x => `${x.cod} ${x.desc} × ${x.q}`).join(' | '), 'Pezzi ordinati': d.righe.reduce((s, x) => s + x.q, 0), 'Pezzi spediti': [...sh.values()].reduce((s, q) => s + q, 0), 'Consegna prevista': nextDel(d), 'Imponibile': d.imponibile, 'Totale': d.totale, 'DDT': L.map(x => x.num).join(', '), 'Tracciamento': trkOf(d), 'Stato spedizione': [d, ...L].map(tkLabel).filter(Boolean).pop() || '', 'Consegna prevista corriere': etaOf(d), 'PDF': d.pdf || '' };
     }
-    return { 'DDT': d.num, 'Data': d.data, 'Ordine': d.ord || '', 'Piazzale': ordOf(d) ? pzName(ordOf(d)) : d.pz, 'Destinatario': d.dest.rs, 'Corriere': carrier(d.corriere), 'Colli': d.colli || '', 'Segnacollo': (d.colliN || []).join(', '), 'Articoli': d.righe.map(x => `${x.cod} ${x.desc} × ${x.q}`).join(' | '), 'Pezzi': d.righe.reduce((s, x) => s + x.q, 0), 'Tracciamento': d.track || '', 'Stato spedizione': tkLabel(d), 'Ultimo aggiornamento': tkLast(d) ? `${tkLast(d).d} ${tkLast(d).luogo || ''}`.trim() : '', 'Consegna prevista corriere': (d.trk && d.trk.eta) || '', 'PDF': d.pdf || '', 'Mail al piazzale': d.mail || '' };
+    return { 'DDT': d.num, 'Data': d.data, 'Ordine': d.ord || '', 'Piazzale': pzOfD(d), 'Destinatario': d.dest.rs, 'Corriere': carrier(d.corriere), 'Colli': d.colli || '', 'Segnacollo': (d.colliN || []).join(', '), 'Articoli': d.righe.map(x => `${x.cod} ${x.desc} × ${x.q}`).join(' | '), 'Pezzi': d.righe.reduce((s, x) => s + x.q, 0), 'Tracciamento': d.track || '', 'Stato spedizione': tkLabel(d), 'Ultimo aggiornamento': tkLast(d) ? `${tkLast(d).d} ${tkLast(d).luogo || ''}`.trim() : '', 'Consegna prevista corriere': (d.trk && d.trk.eta) || '', 'PDF': d.pdf || '', 'Mail al piazzale': d.mail || '' };
   }
 
   /* ---------- dati in memoria e collegamenti ---------- */
@@ -97,8 +97,10 @@
   const shortOf = (o, sh) => o.righe.map(x => ({ cod: x.cod, desc: x.desc, um: x.um, r: x.q - (sh.get(x.cod) || 0) })).filter(x => x.r > 0);
   const shipSt = o => !ddtsOf(o).length ? '' : shortOf(o, shipped(o)).length ? 'parte' : 'tutto';
   const nextDel = o => (o.righe || []).map(x => x.consegna).filter(Boolean).sort()[0] || '';
-  const pzName = o => o.pzMan || o.pz || '—';
-  const pzOfD = d => { const o = ordOf(d); return o ? pzName(o) : d.pz || '—'; };
+  // piazzale: prima la provincia (VR → Verona), poi il nome del magazzino stampato da Fischer («Orchidea Verona»)
+  const canonPz = x => (x && x.dest && PZ_LIST[String(x.dest.prov || '').toUpperCase()]) || (x && x.pz) || '';
+  const pzName = o => o.pzMan || canonPz(o) || '—';
+  const pzOfD = d => { const o = ordOf(d); return o ? pzName(o) : d.pzMan || canonPz(d) || '—'; };
   const trkOf = o => ddtsOf(o).map(d => d.track).filter(Boolean)[0] || o.track || '';
   const open = o => o.stato !== 'consegnato' && o.stato !== 'annullato';
   const etaOf = o => [o, ...ddtsOf(o)].map(x => x.trk && x.trk.eta).filter(Boolean).sort().pop() || '';
@@ -137,7 +139,7 @@
     else {
       const oc = new Set(o.righe.map(x => x.cod)), fuori = d.righe.filter(x => !oc.has(x.cod));
       if (fuori.length) A.push({ t: 'warn', h: 'Articoli non presenti nell\'ordine', d: `${fuori.map(x => x.cod + ' ' + x.desc).join(', ')}: non sono nella conferma ${o.num}.` });
-      if (String(d.pz || '').toUpperCase() !== String(o.pz || '').toUpperCase() && d.pz && o.pz) A.push({ t: 'warn', h: 'Destinazione diversa dall\'ordine', d: `Il DDT va a «${d.pz}», la conferma d'ordine a «${o.pz}».` });
+      if (String(canonPz(d)).toUpperCase() !== String(canonPz(o)).toUpperCase() && canonPz(d) && canonPz(o)) A.push({ t: 'warn', h: 'Destinazione diversa dall\'ordine', d: `Il DDT va a «${d.pz}», la conferma d'ordine a «${o.pz}».` });
     }
     if (d.colli && d.colliN && d.colliN.length && d.colliN.length !== d.colli) A.push({ t: 'warn', h: 'Segnacolli e colli non coincidono', d: `${plur(d.colli, 'collo dichiarato', 'colli dichiarati')}, ${plur(d.colliN.length, 'segnacollo', 'segnacolli')} sul documento.` });
     if (d.trk && d.trk.auto && d.trk.auto.ref && d.consegna && d.trk.auto.ref !== d.consegna) A.push({ t: 'warn', h: 'Il link è di un\'altra consegna', d: `Il link di tracciamento riguarda la consegna Fischer ${d.trk.auto.ref}, questo DDT è la consegna ${d.consegna}.` });

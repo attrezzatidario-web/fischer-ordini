@@ -162,7 +162,7 @@
 
   // piazzale: il magazzino indicato nella destinazione (es. «magazzino Corropoli»), altrimenti la provincia
   const PROV_PZ = { RM: 'San Cesareo', TO: 'Torino', VE: 'Venezia', VR: 'Verona', MI: 'Gorgonzola', RA: 'Ravenna', RN: 'Rimini', BO: 'Bologna', PI: 'Pisa', TE: 'Corropoli', PE: 'Pescara' };
-  const pzOf = d => (d && (d.mag || PROV_PZ[String(d.prov || '').toUpperCase()] || d.citta || d.rs)) || '';
+  const pzOf = d => (d && (PROV_PZ[String(d.prov || '').toUpperCase()] || d.mag || d.citta || d.rs)) || '';
   const isConf = txt => /Conferma\s+D.ordine/i.test(txt) && /fischer/i.test(txt);
   // legge un PDF e dice che cos'è: { tipo: 'ordine' | 'ddt', doc }
   async function read(u8) {
