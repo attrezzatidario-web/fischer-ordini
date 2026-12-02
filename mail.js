@@ -85,22 +85,89 @@
   const toB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 
   // ---------- costruzione della mail ----------
+  // Impaginazione a tabelle con stili in linea: è l'unico modo per avere la stessa resa in Outlook (Windows, Mac, web),
+  // Gmail e sul telefono. Il pulsante ha anche la versione VML per Outlook su Windows (angoli arrotondati veri).
   const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);
-  function bodyHtml(c, v, hasSig) {
-    const fs = `font-family:Calibri,Arial,sans-serif;font-size:${+c.corpo || 20}pt;color:#000`;
-    const lines = String(c.testo || DEF.testo).split('\n');
-    const html = lines.map(l => {
-      if (l.trim() === '{dettagli}') return v.dettagli;
-      const t = esc(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-      return `<p style="margin:0 0 10px;${fs}">${fill(t, v.html) || '&nbsp;'}</p>`;
-    }).join('');
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="${fs}">${html}${hasSig ? '<p style="margin:18px 0 0"><img src="cid:firma@fischer-ordini" width="373" alt="Firma"></p>' : ''}</body></html>`;
+  const FONT = "font-family:Calibri,'Segoe UI',Helvetica,Arial,sans-serif";
+  const C = { ink: '#1d1a17', soft: '#5d6570', faint: '#8a9098', line: '#ebe6df', bg: '#f3f0eb', dark: '#1d1714', teal: '#14917f', red: '#e2231a', tealBg: '#e6f4f1' };
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+  const GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const longDate = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; const d = new Date(+m[1], m[2] - 1, +m[3]); return `${GG[d.getDay()]} ${+m[3]} ${MESI[m[2] - 1]}`; };
+  const STEPS = ['Spedito', "All'hub", 'In viaggio', 'In consegna', 'Consegnato'];
+
+  function bodyHtml(c, v, hasSig, hasLogo) {
+    const px = c.corpo && +c.corpo !== 20 ? `${+c.corpo}pt` : '16px';
+    const P = `margin:0 0 12px;${FONT};font-size:${px};line-height:1.55;color:${C.ink}`;
+    // testo di Dario (modificabile in «Indirizzi e firma»): {dettagli} non serve più, i dati hanno il loro riquadro
+    const msg = String(c.testo || DEF.testo).split('\n').filter(l => l.trim() !== '{dettagli}')
+      .map(l => { const t = esc(l).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); return l.trim() ? `<p style="${P}">${fill(t, v.html)}</p>` : `<p style="${P};margin:0;line-height:10px">&nbsp;</p>`; }).join('');
+    const ix = v.step, st = ix >= 4 ? 'è stato consegnato' : ix >= 3 ? 'è in consegna oggi' : 'è in viaggio';
+    const title = `Il Vostro ordine di tasselli ${st}`;
+    const pre = `DDT n. ${v.plain.ddt} · ${v.plain.arrivo ? 'arrivo previsto ' + v.plain.arrivoLungo : 'spedizione partita dal magazzino Fischer'} · ${v.plain.corriere}`;
+    // fasi della spedizione: pallini e barra
+    // ogni fase: mezza linea a sinistra, pallino, mezza linea a destra (regge anche in Outlook, niente sovrapposizioni)
+    const ln = (c, hide) => `<td width="50%" valign="middle" style="font-size:0;line-height:0">${hide ? '&nbsp;' : `<div style="height:3px;line-height:3px;font-size:0;background:${c};mso-line-height-rule:exactly">&nbsp;</div>`}</td>`;
+    const dot = i => { const on = i <= ix, cur = i === ix, z = cur ? 24 : 18; return `<td align="center" valign="top" width="20%">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${ln(i <= ix ? C.teal : '#e3ddd5', i === 0)}
+        <td width="24" height="24" align="center" valign="middle" style="padding:0;width:24px;height:24px"><div style="margin:0 auto;width:${z - 4}px;height:${z - 4}px;border-radius:50%;border:2px solid ${on ? C.teal : '#d6d0c8'};background:${on ? C.teal : '#ffffff'};${FONT};font-size:11px;line-height:${z - 4}px;text-align:center;color:#ffffff;font-weight:bold;mso-line-height-rule:exactly">${on && !cur ? '&#10003;' : '&nbsp;'}</div></td>
+        ${ln(i < ix ? C.teal : '#e3ddd5', i === 4)}</tr></table>
+        <div style="${FONT};font-size:12px;line-height:16px;margin-top:8px;color:${on ? C.ink : C.faint};font-weight:${cur ? 'bold' : 'normal'}">${STEPS[i]}</div></td>`; };
+    const tracker = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${[0, 1, 2, 3, 4].map(dot).join('')}</tr></table>`;
+    // pulsante del tracciamento
+    const btn = v.track ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 4px"><tr><td align="center">
+        <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${esc(v.track)}" style="height:52px;v-text-anchor:middle;width:340px;" arcsize="50%" stroke="f" fillcolor="${C.teal}"><w:anchorlock/><center style="color:#ffffff;font-family:Calibri,Arial,sans-serif;font-size:17px;font-weight:bold;">Segui la spedizione in tempo reale &#8594;</center></v:roundrect><![endif]-->
+        <!--[if !mso]><!--><a href="${esc(v.track)}" target="_blank" style="display:inline-block;background:${C.teal};color:#ffffff;${FONT};font-size:17px;font-weight:bold;line-height:22px;padding:15px 32px;border-radius:28px;text-decoration:none;mso-hide:all">Segui la spedizione in tempo reale &#8594;</a><!--<![endif]-->
+      </td></tr></table>
+      <p style="margin:8px 0 0;text-align:center;${FONT};font-size:12px;color:${C.faint}">Stato e posizione aggiornati dal corriere</p>`
+      : `<p style="margin:24px 0 0;text-align:center;${FONT};font-size:14px;color:${C.soft}">Il link per seguire la spedizione sarà disponibile a breve.</p>`;
+    // riquadro dei dati
+    const cell = (k, x) => `<td width="50%" valign="top" style="padding:12px 16px;border-bottom:1px solid ${C.line}"><div style="${FONT};font-size:11px;letter-spacing:1px;text-transform:uppercase;color:${C.faint}">${esc(k)}</div><div style="${FONT};font-size:15px;font-weight:bold;color:${C.ink};margin-top:3px">${esc(x)}</div></td>`;
+    const R = v.rows; let grid = '';
+    for (let i = 0; i < R.length; i += 2) grid += `<tr>${cell(...R[i])}${R[i + 1] ? cell(...R[i + 1]) : '<td width="50%" style="border-bottom:1px solid ' + C.line + '">&nbsp;</td>'}</tr>`;
+    // articoli spediti, con la foto ufficiale Fischer
+    const items = v.items.map((x, i) => `<tr>
+        <td width="68" valign="middle" style="padding:12px 0 12px 16px;${i ? `border-top:1px solid ${C.line}` : ''}">${x.img ? `<img src="${esc(x.img)}" width="56" height="56" alt="" style="display:block;width:56px;height:56px;border:1px solid ${C.line};border-radius:10px;background:#ffffff">` : `<div style="width:56px;height:56px;border-radius:10px;background:${C.bg}"></div>`}</td>
+        <td valign="middle" style="padding:12px 12px;${i ? `border-top:1px solid ${C.line}` : ''}"><div style="${FONT};font-size:15px;font-weight:bold;color:${C.ink}">${esc(x.name)}</div><div style="${FONT};font-size:12.5px;color:${C.faint};margin-top:2px">Cod. ${esc(x.cod)}${x.desc && x.desc !== x.name ? ' · ' + esc(x.desc) : ''}</div></td>
+        <td align="right" valign="middle" style="padding:12px 16px 12px 0;white-space:nowrap;${i ? `border-top:1px solid ${C.line}` : ''}"><span style="${FONT};font-size:16px;font-weight:bold;color:${C.ink}">${esc(x.q)}</span> <span style="${FONT};font-size:12px;color:${C.faint}">${esc(x.um)}</span></td></tr>`).join('');
+    const sec = (t, inner) => `<tr><td style="padding:26px 36px 0" class="px"><div style="${FONT};font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:bold;color:${C.teal};margin:0 0 10px">${t}</div>${inner}</td></tr>`;
+    const box = inner => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${C.line};border-radius:14px;border-collapse:separate;overflow:hidden">${inner}</table>`;
+    return `<!DOCTYPE html><html lang="it" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>${esc(title)}</title>
+<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<style>body{margin:0;padding:0}table{border-collapse:collapse}img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic}a{color:${C.teal}}@media (max-width:620px){.wrap{width:100%!important}.px{padding-left:20px!important;padding-right:20px!important}.h1{font-size:24px!important;line-height:30px!important}.eta{font-size:24px!important}}</style></head>
+<body style="margin:0;padding:0;background:${C.bg}">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${C.bg}">${esc(pre)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.bg}" style="background:${C.bg}"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" class="wrap" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:640px">
+  <tr><td bgcolor="#ffffff" style="background:#ffffff;border-radius:18px 18px 0 0;padding:22px 36px 20px;border-top:4px solid ${C.red}" class="px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td valign="middle">${hasLogo ? `<img src="cid:logo@fischer-ordini" width="154" height="24" alt="fischer" style="display:block;width:154px;height:24px">` : `<span style="${FONT};font-size:24px;font-weight:bold;color:${C.red}">fischer</span>`}</td>
+      <td valign="middle" align="right" style="${FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:${C.faint}">Avviso di spedizione<br><span style="letter-spacing:0;text-transform:none;font-size:13px;color:${C.soft}">${esc(v.plain.oggi)}</span></td></tr></table></td></tr>
+  <tr><td bgcolor="${C.dark}" style="background:${C.dark};padding:34px 36px 32px" class="px">
+    <div style="${FONT};font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#7fd3c4;font-weight:bold">DDT n. ${esc(v.plain.ddt)}${v.plain.ordine ? ` &nbsp;·&nbsp; Ordine n. ${esc(v.plain.ordine)}` : ''}</div>
+    <h1 class="h1" style="margin:10px 0 6px;${FONT};font-size:30px;line-height:36px;font-weight:bold;color:#ffffff">${esc(title)}</h1>
+    <div style="${FONT};font-size:16px;color:#d9d2ca">Destinazione: <b style="color:#ffffff">piazzale di ${esc(v.plain.piazzale)}</b></div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px"><tr><td bgcolor="#2a221d" style="background:#2a221d;border-radius:14px;padding:18px 22px;border-left:4px solid ${C.teal}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="middle"><div style="${FONT};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#a59c93">${ix >= 4 ? 'Consegnato' : 'Arrivo previsto'}</div>
+          <div class="eta" style="${FONT};font-size:28px;line-height:34px;font-weight:bold;color:#ffffff;margin-top:4px">${esc(v.plain.arrivoLungo || 'in definizione')}</div></td>
+        <td valign="middle" align="right" style="${FONT};font-size:14px;line-height:22px;color:#d9d2ca">${esc(v.plain.corriere)}${v.plain.colli ? `<br><b style="color:#ffffff">${esc(v.plain.colli)} ${+v.plain.colli === 1 ? 'collo' : 'colli'}</b>` : ''}</td></tr></table>
+    </td></tr></table></td></tr>
+  <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:30px 36px 6px" class="px">${tracker}${btn}</td></tr>
+  <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:30px 36px 4px;border-top:1px solid ${C.line}" class="px">${msg}</td></tr>
+  <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    ${sec('Dati della spedizione', box(grid))}
+    ${v.items.length ? sec(`Articoli spediti · ${v.items.length}`, box(items)) : ''}
+    ${v.hasPdf ? `<tr><td style="padding:18px 36px 0" class="px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${C.tealBg}" style="background:${C.tealBg};border-radius:10px;padding:10px 16px;${FONT};font-size:14px;color:${C.ink}">&#128206;&nbsp; In allegato: <b>DDT n. ${esc(v.plain.ddt)}</b> (PDF) da conservare per gli archivi contabili</td></tr></table></td></tr>` : ''}
+  </table></td></tr>
+  <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:30px 36px 30px;border-radius:0 0 18px 18px" class="px">${hasSig ? '<img src="cid:firma@fischer-ordini" width="373" alt="Firma" style="display:block;width:373px;max-width:100%;height:auto">' : ''}</td></tr>
+  <tr><td align="center" style="padding:18px 36px 0;${FONT};font-size:12px;line-height:18px;color:${C.faint}" class="px">Comunicazione sulla spedizione dei tasselli Fischer al piazzale di ${esc(v.plain.piazzale)}.<br>Per qualsiasi necessità è sufficiente rispondere a questa e-mail.</td></tr>
+</table></td></tr></table></body></html>`;
   }
   const b64u = s => btoa(unescape(encodeURIComponent(s)));
   const wrap = s => s.replace(/.{1,76}/g, '$&\r\n');
   const hdr = s => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64u(s)}?=`;
   const addr = L => L.map(x => x.n ? `${hdr('"' + x.n + '"')} <${x.e}>` : x.e).join(',\r\n ');
-  function eml({ to, cc, subject, html, sig, pdf, pdfName }) {
+  function eml({ to, cc, subject, html, inline = [], pdf, pdfName }) {
     const B1 = 'fo_mix_' + Math.random().toString(36).slice(2), B2 = 'fo_rel_' + Math.random().toString(36).slice(2);
     const p = [
       'X-Unsent: 1', `To: ${addr(to)}`, ...(cc.length ? [`Cc: ${addr(cc)}`] : []), `Subject: ${hdr(subject)}`,
@@ -108,21 +175,27 @@
       `Content-Type: multipart/related; boundary="${B2}"; type="text/html"`, '', `--${B2}`,
       'Content-Type: text/html; charset="utf-8"', 'Content-Transfer-Encoding: base64', '', wrap(b64u(html)),
     ];
-    if (sig) p.push(`--${B2}`, `Content-Type: ${sig.m}; name="firma.${sig.m === 'image/png' ? 'png' : 'jpg'}"`, 'Content-Transfer-Encoding: base64', 'Content-ID: <firma@fischer-ordini>', `Content-Disposition: inline; filename="firma.${sig.m === 'image/png' ? 'png' : 'jpg'}"`, '', wrap(sig.b64));
+    inline.filter(Boolean).forEach(x => { const ext = x.m === 'image/png' ? 'png' : 'jpg'; p.push(`--${B2}`, `Content-Type: ${x.m}; name="${x.id}.${ext}"`, 'Content-Transfer-Encoding: base64', `Content-ID: <${x.id}@fischer-ordini>`, `Content-Disposition: inline; filename="${x.id}.${ext}"`, '', wrap(x.b64)); });
     p.push(`--${B2}--`);
     if (pdf) p.push(`--${B1}`, `Content-Type: application/pdf; name="${pdfName}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${pdfName}"`, '', wrap(pdf));
     p.push(`--${B1}--`, '');
     return p.join('\r\n');
   }
   const download = (text, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'message/rfc822' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+  // logo Fischer incorporato nella mail (si vede anche quando Outlook blocca le immagini esterne)
+  let LOGO = null;
+  const logo = () => LOGO || (LOGO = fetch('logo-fischer.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? { m: 'image/png', b64: toB64(new Uint8Array(b)), id: 'logo' } : null).catch(() => null));
 
+  const fmtN = (n, dec) => { const [i, f] = (+n || 0).toFixed(dec).split('.'); const g = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); const ff = f ? f.replace(/0+$/, '') : ''; return ff ? g + ',' + ff : g; };
   function values(d) {
-    const o = H.ordOf(d), pz = H.pzOfD(d), eta = H.etaOf(d), ph = H.tkLabel ? H.tkLabel(d) : '';
-    const rows = [['Piazzale', pz], ['Ordine Fischer', o ? `n. ${o.num} del ${H.dt(o.data)}` : (d.ord ? `n. ${d.ord}` : '')], ['DDT', `n. ${d.num} del ${H.dt(d.data)}`], ['Corriere', H.carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Consegna prevista', eta ? H.dt(eta) : ''], ['Stato spedizione', d.track ? ph : '']].filter(r => r[1]);
-    const dett = `<table cellpadding="0" cellspacing="0" style="margin:6px 0 16px;border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:13pt">${rows.map(([k, x]) => `<tr><td style="padding:4px 18px 4px 10px;color:#555;border-left:3px solid #14917f">${esc(k)}</td><td style="padding:4px 10px;font-weight:bold">${esc(x)}</td></tr>`).join('')}</table>`;
-    const link = d.track ? `<a href="${esc(d.track)}">${esc(d.track)}</a>` : '<i>il link sarà disponibile a breve</i>';
-    const plain = { ddt: d.num, data: H.dt(d.data), ordine: o ? o.num : (d.ord || ''), piazzale: pz, corriere: H.carrier(d.corriere), colli: d.colli || '', arrivo: eta ? H.dt(eta) : '' };
-    return { plain, html: { ...Object.fromEntries(Object.entries(plain).map(([k, x]) => [k, esc(x)])), link, dettagli: '' }, dettagli: dett, pz };
+    const o = H.ordOf(d), pz = H.pzOfD(d), eta = H.etaOf(d);
+    const step = Math.max(0, H.tkIdx ? H.tkIdx(d) : 0);
+    const now = new Date(), oggi = `${now.getDate()} ${MESI[now.getMonth()]} ${now.getFullYear()}`;
+    const plain = { ddt: d.num, data: H.dt(d.data), ordine: o ? o.num : (d.ord || ''), piazzale: pz, corriere: H.carrier(d.corriere), colli: d.colli || '', arrivo: eta ? H.dt(eta) : '', arrivoLungo: eta ? longDate(eta) : '', oggi };
+    const rows = [['Piazzale', pz], ['Data del DDT', H.dt(d.data)], ['Ordine Fischer', o ? `n. ${o.num} del ${H.dt(o.data)}` : (d.ord ? `n. ${d.ord}` : '')], ['Corriere', H.carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Segnacolli', (d.colliN || []).join(', ')], ['Peso', d.peso ? `${fmtN(d.peso, 3)} kg` : '']].filter(r => r[1]);
+    const items = (d.righe || []).map(x => { const g = window.FFOTO && FFOTO.get(x.cod); return { cod: x.cod, desc: x.desc || '', name: g ? (g.var || g.name) : (x.desc || x.cod), img: g ? g.src(168) : '', q: fmtN(x.q || 0, 0), um: String(x.um || 'pz').toLowerCase() }; });
+    const link = d.track ? `<a href="${esc(d.track)}" style="color:${C.teal};font-weight:bold;text-decoration:underline">apri il tracciamento</a>` : '<i>il link sarà disponibile a breve</i>';
+    return { plain, html: { ...Object.fromEntries(Object.entries(plain).map(([k, x]) => [k, esc(x)])), link, dettagli: '' }, rows, items, step, track: d.track || '', pz };
   }
 
   // ---------- finestra: prepara la mail ----------
@@ -143,16 +216,17 @@
       <div class="row"><button type="button" class="btn sm" data-mset>Indirizzi e firma</button><span class="sp"></span><button type="button" class="btn sm" data-x>Chiudi</button><button class="btn primary" ${to.length ? '' : 'disabled'}>Scarica la mail per Outlook</button></div>
       <p class="muted small" style="margin:10px 0 0">Si scarica un file .eml: aprilo con doppio clic e Outlook lo mostra come nuova mail pronta, con destinatari, firma e DDT allegato. Controlla e premi Invia.</p></form>`;
     document.body.appendChild(g);
-    const sig = c.firma ? (() => { const m = c.firma.match(/^data:(image\/[\w+]+);base64,(.+)$/); return m ? { m: m[1], b64: m[2] } : null; })() : null;
-    const html = bodyHtml(c, { ...v, html: { ...v.html } , dettagli: v.dettagli }, !!sig);
-    const fixDet = h => h.replace('{dettagli}', v.dettagli);
-    const fr = g.querySelector('iframe'); fr.srcdoc = fixDet(html).replace('cid:firma@fischer-ordini', c.firma || '').replace('</head>', '<style>@media (max-width:520px){body{zoom:.55}} img{max-width:100%;height:auto}</style></head>');
+    const sig = c.firma ? (() => { const m = c.firma.match(/^data:(image\/[\w+]+);base64,(.+)$/); return m ? { m: m[1], b64: m[2], id: 'firma' } : null; })() : null;
+    if (window.FFOTO) await FFOTO.load();
+    const v2 = values(d), lg = await logo(), hasPdf = !!d.pdf && H.mode() === 'google';
+    const html = bodyHtml(c, { ...v2, hasPdf }, !!sig, !!lg);
+    const fr = g.querySelector('iframe'); fr.srcdoc = html.replace('cid:firma@fischer-ordini', c.firma || '').replace('cid:logo@fischer-ordini', 'logo-fischer.png').replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + '"><style>html{zoom:.82}@media (max-width:520px){html{zoom:.5}}</style></head>');
     g.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === g) g.remove(); if (e.target.closest('[data-mset]')) { g.remove(); settings(() => open(d)); } });
     g.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); const btn = e.submitter || g.querySelector('.btn.primary'); btn.disabled = true;
       let pdf = '';
       if (d.pdf && H.mode() === 'google') { try { H.busy('Prendo il PDF del DDT da Drive…'); pdf = (await H.post('leggipdf', { url: d.pdf })).data || ''; } catch (er) { H.toast('PDF del DDT non recuperato (' + er.message + '): la mail parte senza allegato'); } finally { H.busy(); } }
-      const text = eml({ to, cc, subject, html: fixDet(html), sig, pdf, pdfName: `DDT ${String(d.num).replace(/[^\w.-]/g, '')}.pdf` });
+      const text = eml({ to, cc, subject, html, inline: [lg, sig], pdf, pdfName: `DDT ${String(d.num).replace(/[^\w.-]/g, '')}.pdf` });
       download(text, `Mail DDT ${String(d.num).replace(/[^\w.-]/g, '')} - ${v.pz.replace(/[^\w .'-]/g, '')}.eml`);
       H.mailed(d); g.remove(); H.toast('Mail pronta: aprila dai download, Outlook la apre come bozza da inviare');
     });

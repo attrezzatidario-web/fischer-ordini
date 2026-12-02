@@ -651,7 +651,7 @@
 
   window.FO = { docs: () => DOCS, checksO, checksD, reload, save };
   if (window.FLST) FLST.use({ orders, pzName, dt, esc, num, eur, words, post, mode, toast, busy, rerender: () => render() });
-  if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, carrier, dt,
+  if (window.FMAIL) FMAIL.use({ post, mode, toast, busy, ordOf, pzOfD, etaOf, tkLabel, tkIdx, carrier, dt,
     pzNames: () => [...new Set([...Object.values(PZ_LIST), ...orders().map(pzName), ...ddts().map(pzOfD)])].filter(n => n && n !== '—').sort((a, b) => a.localeCompare(b, 'it')),
     mailed: d => { d.mail = today(); save([d]).catch(() => { }); } });
   // apertura da scorciatoia dell'app (?tab=ord|ddt|lst)

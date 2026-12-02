@@ -1192,3 +1192,4 @@ html.pfx-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .lt tbody tr .lsp * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } .lt tbody tr .lsp .halo { opacity: 0 !important; } }
 @media (max-width: 980px) { .lsp { width: 112px; } }
 .lsp.eq .ar { fill: url(#lsg-eq) !important; } .lsp.up .ar { fill: url(#lsg-up) !important; } .lsp.dn .ar { fill: url(#lsg-dn) !important; }
+.mail-prev iframe { height: min(58vh, 560px); } @media (max-width: 980px) { .mail-prev iframe { height: 380px; } }
