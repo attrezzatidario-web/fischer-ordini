@@ -112,10 +112,11 @@
         <td width="24" height="24" align="center" valign="middle" style="padding:0;width:24px;height:24px"><div style="margin:0 auto;width:${z - 4}px;height:${z - 4}px;border-radius:50%;border:2px solid ${on ? C.teal : '#d6d0c8'};background:${on ? C.teal : '#ffffff'};${FONT};font-size:11px;line-height:${z - 4}px;text-align:center;color:#ffffff;font-weight:bold;mso-line-height-rule:exactly">${on && !cur ? '&#10003;' : '&nbsp;'}</div></td>
         ${ln(i < ix ? C.teal : '#e3ddd5', i === 4)}</tr></table>
         <div style="${FONT};font-size:12px;line-height:16px;margin-top:8px;color:${on ? C.ink : C.faint};font-weight:${cur ? 'bold' : 'normal'}">${STEPS[i]}</div></td>`; };
-    const tracker = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${[0, 1, 2, 3, 4].map(dot).join('')}</tr></table>`;
+    const tracker = v.art && v.art.fasi ? `<img src="cid:fasi@fischer-ordini" width="568" alt="Stato: ${esc(STEPS[ix])}" style="display:block;width:568px;max-width:100%;height:auto;margin:0 auto">` : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${[0, 1, 2, 3, 4].map(dot).join('')}</tr></table>`;
     // pulsante del tracciamento
     // pulsante a tabella: il link resta sempre cliccabile (anche in Outlook su Windows, dove le forme VML a volte lo perdono)
-    const btn = v.track ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 4px"><tr>
+    const btnImg = v.art && v.art.btn ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:24px auto 2px"><tr><td align="center"><a href="${esc(v.track)}" target="_blank" style="text-decoration:none"><img src="cid:pulsante@fischer-ordini" width="${v.art.btn.w}" height="${v.art.btn.h}" alt="Segui la spedizione in tempo reale" style="display:block;width:${v.art.btn.w}px;max-width:100%;height:auto;border:0"></a></td></tr></table>` : '';
+    const btn = v.track && btnImg ? btnImg + `<p style="margin:8px 0 0;text-align:center;${FONT};font-size:12px;color:${C.faint}">Stato e posizione aggiornati dal corriere</p>` : v.track ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 4px"><tr>
         <td align="center" bgcolor="${C.teal}" style="background:${C.teal};border-radius:28px;mso-padding-alt:15px 32px">
         <a href="${esc(v.track)}" target="_blank" style="display:inline-block;background:${C.teal};color:#ffffff;${FONT};font-size:17px;font-weight:bold;line-height:22px;padding:15px 32px;border-radius:28px;text-decoration:none;mso-padding-alt:0">Segui la spedizione in tempo reale &#8594;</a>
       </td></tr></table>
@@ -127,7 +128,7 @@
     for (let i = 0; i < R.length; i += 2) grid += `<tr>${cell(...R[i])}${R[i + 1] ? cell(...R[i + 1]) : '<td width="50%" style="border-bottom:1px solid ' + C.line + '">&nbsp;</td>'}</tr>`;
     // articoli spediti, con la foto ufficiale Fischer
     const items = v.items.map((x, i) => `<tr>
-        <td width="68" valign="middle" style="padding:12px 0 12px 16px;${i ? `border-top:1px solid ${C.line}` : ''}">${x.img ? `<img src="${esc(x.img)}" width="56" height="56" alt="" style="display:block;width:56px;height:56px;border:1px solid ${C.line};border-radius:10px;background:#ffffff">` : `<div style="width:56px;height:56px;border-radius:10px;background:${C.bg}"></div>`}</td>
+        <td width="68" valign="middle" style="padding:12px 0 12px 16px;${i ? `border-top:1px solid ${C.line}` : ''}">${x.cid ? `<img src="cid:${x.cid}@fischer-ordini" width="56" height="56" alt="" style="display:block;width:56px;height:56px;border:1px solid ${C.line};border-radius:10px;background:#ffffff">` : `<div style="width:56px;height:56px;border-radius:10px;background:${C.bg}"></div>`}</td>
         <td valign="middle" style="padding:12px 12px;${i ? `border-top:1px solid ${C.line}` : ''}"><div style="${FONT};font-size:15px;font-weight:bold;color:${C.ink}">${esc(x.name)}</div><div style="${FONT};font-size:12.5px;color:${C.faint};margin-top:2px">Cod. ${esc(x.cod)}${x.desc && x.desc !== x.name ? ' · ' + esc(x.desc) : ''}</div></td>
         <td align="right" valign="middle" style="padding:12px 16px 12px 0;white-space:nowrap;${i ? `border-top:1px solid ${C.line}` : ''}"><span style="${FONT};font-size:16px;font-weight:bold;color:${C.ink}">${esc(x.q)}</span> <span style="${FONT};font-size:12px;color:${C.faint}">${esc(x.um)}</span></td></tr>`).join('');
     const sec = (t, inner) => `<tr><td style="padding:26px 36px 0" class="px"><div style="${FONT};font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:bold;color:${C.teal};margin:0 0 10px">${t}</div>${inner}</td></tr>`;
@@ -187,6 +188,55 @@
   let LOGO = null;
   const logo = () => LOGO || (LOGO = fetch('logo-fischer.png').then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? { m: 'image/png', b64: toB64(new Uint8Array(b)), id: 'logo' } : null).catch(() => null));
 
+  // ---------- immagini incorporate nella mail ----------
+  // Outlook su Windows ignora angoli arrotondati e cerchi, e blocca le immagini esterne:
+  // fasi della spedizione, pulsante e foto degli articoli diventano immagini dentro la mail, identiche ovunque.
+  const cnv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const png = c => ({ m: 'image/png', b64: c.toDataURL('image/png').split(',')[1] });
+  const CF = '"Segoe UI", Calibri, "Helvetica Neue", Arial, sans-serif';
+  function artFasi(ix) {
+    const S = 2, W = 568 * S, Hh = 84 * S, [c, g] = cnv(W, Hh), cx = i => (i + .5) * W / 5, y = 26 * S;
+    g.lineCap = 'round';
+    g.strokeStyle = '#e6e0d8'; g.lineWidth = 4 * S; g.beginPath(); g.moveTo(cx(0), y); g.lineTo(cx(4), y); g.stroke();
+    if (ix > 0) { const gr = g.createLinearGradient(cx(0), 0, cx(ix), 0); gr.addColorStop(0, '#1aa891'); gr.addColorStop(1, C.teal); g.strokeStyle = gr; g.beginPath(); g.moveTo(cx(0), y); g.lineTo(cx(ix), y); g.stroke(); }
+    for (let i = 0; i < 5; i++) {
+      const x = cx(i), on = i <= ix, cur = i === ix;
+      if (cur) { g.fillStyle = 'rgba(20,145,127,.14)'; g.beginPath(); g.arc(x, y, 19 * S, 0, 7); g.fill(); g.fillStyle = 'rgba(20,145,127,.22)'; g.beginPath(); g.arc(x, y, 14 * S, 0, 7); g.fill(); }
+      const r = (cur ? 10 : 9) * S;
+      g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = on ? C.teal : '#ffffff'; g.fill();
+      if (!on) { g.lineWidth = 2 * S; g.strokeStyle = '#d3ccc3'; g.stroke(); }
+      if (on && !cur) { g.strokeStyle = '#fff'; g.lineWidth = 2.2 * S; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - 4 * S, y + .3 * S); g.lineTo(x - 1.2 * S, y + 3.2 * S); g.lineTo(x + 4.4 * S, y - 3 * S); g.stroke(); }
+      if (cur) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 3.6 * S, 0, 7); g.fill(); }
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.font = `${cur ? 700 : 500} ${13 * S}px ${CF}`; g.fillStyle = cur ? C.ink : on ? '#3c3732' : '#9aa0a8';
+      g.fillText(STEPS[i], x, 70 * S);
+    }
+    return { ...png(c), id: 'fasi' };
+  }
+  function artBtn(text) {
+    const S = 2, [m, mg] = cnv(10, 10); mg.font = `700 ${17 * S}px ${CF}`;
+    const tw = mg.measureText(text).width / S, w = Math.ceil(tw + 34 * 2 + 26), h = 56, pad = 8;
+    const [c, g] = cnv((w + pad * 2) * S, (h + pad * 2) * S); g.scale(S, S);
+    const rr = (x, y, ww, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath(); };
+    g.shadowColor = 'rgba(20,90,80,.28)'; g.shadowBlur = 14; g.shadowOffsetY = 5;
+    const gr = g.createLinearGradient(0, pad, 0, pad + h); gr.addColorStop(0, '#18a38e'); gr.addColorStop(1, '#11806f');
+    rr(pad, pad, w, h, h / 2); g.fillStyle = gr; g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; rr(pad + .5, pad + .5, w - 1, h - 1, h / 2 - .5); g.stroke();
+    g.fillStyle = '#fff'; g.font = `700 17px ${CF}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const x0 = pad + 34; g.fillText(text, x0, pad + h / 2 + 1);
+    const ax = x0 + tw + 12, ay = pad + h / 2; g.strokeStyle = '#fff'; g.lineWidth = 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + 14, ay); g.moveTo(ax + 8, ay - 6); g.lineTo(ax + 14, ay); g.lineTo(ax + 8, ay + 6); g.stroke();
+    return { ...png(c), id: 'pulsante', w: w + pad * 2, h: h + pad * 2 };
+  }
+  const b64of = buf => toB64(new Uint8Array(buf));
+  async function artFoto(items) {
+    const out = [];
+    await Promise.all(items.map(async (x, i) => {
+      if (!x.img) return;
+      try { const r = await fetch(x.img, { mode: 'cors' }); if (!r.ok) return; const b = await r.arrayBuffer(); if (!b.byteLength) return; x.cid = 'art' + i; out.push({ m: r.headers.get('content-type') || 'image/jpeg', b64: b64of(b), id: x.cid }); } catch { }
+    }));
+    return out;
+  }
   const fmtN = (n, dec) => { const [i, f] = (+n || 0).toFixed(dec).split('.'); const g = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); const ff = f ? f.replace(/0+$/, '') : ''; return ff ? g + ',' + ff : g; };
   function values(d) {
     const o = H.ordOf(d), pz = H.pzOfD(d), eta = H.etaOf(d);
@@ -194,7 +244,7 @@
     const now = new Date(), oggi = `${now.getDate()} ${MESI[now.getMonth()]} ${now.getFullYear()}`;
     const plain = { ddt: d.num, data: H.dt(d.data), ordine: o ? o.num : (d.ord || ''), piazzale: pz, corriere: H.carrier(d.corriere), colli: d.colli || '', arrivo: eta ? H.dt(eta) : '', arrivoLungo: eta ? longDate(eta) : '', oggi };
     const rows = [['Piazzale', pz], ['Data del DDT', H.dt(d.data)], ['Ordine Fischer', o ? `n. ${o.num} del ${H.dt(o.data)}` : (d.ord ? `n. ${d.ord}` : '')], ['Corriere', H.carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Segnacolli', (d.colliN || []).join(', ')], ['Peso', d.peso ? `${fmtN(d.peso, 3)} kg` : '']].filter(r => r[1]);
-    const items = (d.righe || []).map(x => { const g = window.FFOTO && FFOTO.get(x.cod); return { cod: x.cod, desc: x.desc || '', name: g ? (g.var || g.name) : (x.desc || x.cod), img: g ? g.src(168) : '', q: fmtN(x.q || 0, 0), um: String(x.um || 'pz').toLowerCase() }; });
+    const items = (d.righe || []).map(x => { const g = window.FFOTO && FFOTO.get(x.cod); return { cod: x.cod, desc: x.desc || '', name: g ? (g.var || g.name) : (x.desc || x.cod), img: g ? g.src(224) : '', q: fmtN(x.q || 0, 0), um: String(x.um || 'pz').toLowerCase() }; });
     const link = d.track ? `<a href="${esc(d.track)}" target="_blank" style="color:${C.teal};font-weight:bold;text-decoration:underline">apri il tracciamento</a>` : '<i>il link sarà disponibile a breve</i>';
     return { plain, html: { ...Object.fromEntries(Object.entries(plain).map(([k, x]) => [k, esc(x)])), link, dettagli: '' }, rows, items, step, track: d.track || '', pz };
   }
@@ -220,14 +270,20 @@
     const sig = c.firma ? (() => { const m = c.firma.match(/^data:(image\/[\w+]+);base64,(.+)$/); return m ? { m: m[1], b64: m[2], id: 'firma' } : null; })() : null;
     if (window.FFOTO) await FFOTO.load();
     const v2 = values(d), lg = await logo(), hasPdf = !!d.pdf && H.mode() === 'google';
-    const html = bodyHtml(c, { ...v2, hasPdf }, !!sig, !!lg);
-    const fr = g.querySelector('iframe'); fr.srcdoc = html.replace('cid:firma@fischer-ordini', c.firma || '').replace('cid:logo@fischer-ordini', 'logo-fischer.png').replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + '"><style>html{zoom:.82}@media (max-width:520px){html{zoom:.5}}</style></head>');
+    let fasi = null, btn = null, foto = [];
+    try { fasi = artFasi(v2.step); if (v2.track) btn = artBtn('Segui la spedizione in tempo reale'); } catch { }
+    try { H.busy('Preparo le foto degli articoli…'); foto = await artFoto(v2.items); } finally { H.busy(); }
+    const html = bodyHtml(c, { ...v2, hasPdf, art: { fasi, btn } }, !!sig, !!lg);
+    const inline = [lg, sig, fasi, btn, ...foto].filter(Boolean);
+    let prev = html.replace('cid:logo@fischer-ordini', 'logo-fischer.png');
+    inline.forEach(x => { if (x.id !== 'logo') prev = prev.split(`cid:${x.id}@fischer-ordini`).join(`data:${x.m};base64,${x.b64}`); });
+    const fr = g.querySelector('iframe'); fr.srcdoc = prev.replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + '"><style>html{zoom:.82}@media (max-width:520px){html{zoom:.5}}</style></head>');
     g.addEventListener('click', e => { if (e.target.closest('[data-x]') || e.target === g) g.remove(); if (e.target.closest('[data-mset]')) { g.remove(); settings(() => open(d)); } });
     g.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault(); const btn = e.submitter || g.querySelector('.btn.primary'); btn.disabled = true;
       let pdf = '';
       if (d.pdf && H.mode() === 'google') { try { H.busy('Prendo il PDF del DDT da Drive…'); pdf = (await H.post('leggipdf', { url: d.pdf })).data || ''; } catch (er) { H.toast('PDF del DDT non recuperato (' + er.message + '): la mail parte senza allegato'); } finally { H.busy(); } }
-      const text = eml({ to, cc, subject, html, inline: [lg, sig], pdf, pdfName: `DDT ${String(d.num).replace(/[^\w.-]/g, '')}.pdf` });
+      const text = eml({ to, cc, subject, html, inline, pdf, pdfName: `DDT ${String(d.num).replace(/[^\w.-]/g, '')}.pdf` });
       download(text, `Mail DDT ${String(d.num).replace(/[^\w.-]/g, '')} - ${v.pz.replace(/[^\w .'-]/g, '')}.eml`);
       H.mailed(d); g.remove(); H.toast('Mail pronta: aprila dai download, Outlook la apre come bozza da inviare');
     });
