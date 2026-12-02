@@ -114,9 +114,10 @@
         <div style="${FONT};font-size:12px;line-height:16px;margin-top:8px;color:${on ? C.ink : C.faint};font-weight:${cur ? 'bold' : 'normal'}">${STEPS[i]}</div></td>`; };
     const tracker = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${[0, 1, 2, 3, 4].map(dot).join('')}</tr></table>`;
     // pulsante del tracciamento
-    const btn = v.track ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 4px"><tr><td align="center">
-        <!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${esc(v.track)}" style="height:52px;v-text-anchor:middle;width:340px;" arcsize="50%" stroke="f" fillcolor="${C.teal}"><w:anchorlock/><center style="color:#ffffff;font-family:Calibri,Arial,sans-serif;font-size:17px;font-weight:bold;">Segui la spedizione in tempo reale &#8594;</center></v:roundrect><![endif]-->
-        <!--[if !mso]><!--><a href="${esc(v.track)}" target="_blank" style="display:inline-block;background:${C.teal};color:#ffffff;${FONT};font-size:17px;font-weight:bold;line-height:22px;padding:15px 32px;border-radius:28px;text-decoration:none;mso-hide:all">Segui la spedizione in tempo reale &#8594;</a><!--<![endif]-->
+    // pulsante a tabella: il link resta sempre cliccabile (anche in Outlook su Windows, dove le forme VML a volte lo perdono)
+    const btn = v.track ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:26px auto 4px"><tr>
+        <td align="center" bgcolor="${C.teal}" style="background:${C.teal};border-radius:28px;mso-padding-alt:15px 32px">
+        <a href="${esc(v.track)}" target="_blank" style="display:inline-block;background:${C.teal};color:#ffffff;${FONT};font-size:17px;font-weight:bold;line-height:22px;padding:15px 32px;border-radius:28px;text-decoration:none;mso-padding-alt:0">Segui la spedizione in tempo reale &#8594;</a>
       </td></tr></table>
       <p style="margin:8px 0 0;text-align:center;${FONT};font-size:12px;color:${C.faint}">Stato e posizione aggiornati dal corriere</p>`
       : `<p style="margin:24px 0 0;text-align:center;${FONT};font-size:14px;color:${C.soft}">Il link per seguire la spedizione sarà disponibile a breve.</p>`;
@@ -194,7 +195,7 @@
     const plain = { ddt: d.num, data: H.dt(d.data), ordine: o ? o.num : (d.ord || ''), piazzale: pz, corriere: H.carrier(d.corriere), colli: d.colli || '', arrivo: eta ? H.dt(eta) : '', arrivoLungo: eta ? longDate(eta) : '', oggi };
     const rows = [['Piazzale', pz], ['Data del DDT', H.dt(d.data)], ['Ordine Fischer', o ? `n. ${o.num} del ${H.dt(o.data)}` : (d.ord ? `n. ${d.ord}` : '')], ['Corriere', H.carrier(d.corriere)], ['Colli', d.colli ? String(d.colli) : ''], ['Segnacolli', (d.colliN || []).join(', ')], ['Peso', d.peso ? `${fmtN(d.peso, 3)} kg` : '']].filter(r => r[1]);
     const items = (d.righe || []).map(x => { const g = window.FFOTO && FFOTO.get(x.cod); return { cod: x.cod, desc: x.desc || '', name: g ? (g.var || g.name) : (x.desc || x.cod), img: g ? g.src(168) : '', q: fmtN(x.q || 0, 0), um: String(x.um || 'pz').toLowerCase() }; });
-    const link = d.track ? `<a href="${esc(d.track)}" style="color:${C.teal};font-weight:bold;text-decoration:underline">apri il tracciamento</a>` : '<i>il link sarà disponibile a breve</i>';
+    const link = d.track ? `<a href="${esc(d.track)}" target="_blank" style="color:${C.teal};font-weight:bold;text-decoration:underline">apri il tracciamento</a>` : '<i>il link sarà disponibile a breve</i>';
     return { plain, html: { ...Object.fromEntries(Object.entries(plain).map(([k, x]) => [k, esc(x)])), link, dettagli: '' }, rows, items, step, track: d.track || '', pz };
   }
 
@@ -212,7 +213,7 @@
       ${cc.length ? `<div><small>Cc</small><span>${cc.map(x => `<i title="${esc(x.e)}">${esc(x.n || x.e)}</i>`).join('')}</span></div>` : ''}
       <div><small>Oggetto</small><span><b>${esc(subject)}</b></span></div>
       <div><small>Allegato</small><span>${d.pdf || H.mode() !== 'google' ? `DDT ${esc(d.num)}.pdf` : '<em>PDF del DDT non salvato su Drive: la mail partirà senza allegato</em>'}</span></div></div>
-      <div class="mail-prev"><iframe title="Anteprima della mail" sandbox></iframe></div>
+      <div class="mail-prev"><iframe title="Anteprima della mail" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
       <div class="row"><button type="button" class="btn sm" data-mset>Indirizzi e firma</button><span class="sp"></span><button type="button" class="btn sm" data-x>Chiudi</button><button class="btn primary" ${to.length ? '' : 'disabled'}>Scarica la mail per Outlook</button></div>
       <p class="muted small" style="margin:10px 0 0">Si scarica un file .eml: aprilo con doppio clic e Outlook lo mostra come nuova mail pronta, con destinatari, firma e DDT allegato. Controlla e premi Invia.</p></form>`;
     document.body.appendChild(g);
