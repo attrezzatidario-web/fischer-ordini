@@ -1099,3 +1099,64 @@ html.pwa .nav-tab, html.pwa .btn, html.pwa .tool { -webkit-user-select: none; us
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .it2, .it2 * { touch-action: pan-y; } .it2.zoomed, .it2.zoomed * { touch-action: none; }
 @media (max-width: 980px) { input, select, textarea { font-size: 16px !important; } }
+
+/* ===== foto dei prodotti (foto.js, catalogo ufficiale Fischer) ===== */
+.pdc { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pdc > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.pf { --s: 52px; position: relative; flex: none; width: var(--s); height: var(--s); border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 40, 20, .08), 0 2px 6px -2px rgba(60, 40, 20, .12); overflow: hidden; display: grid; place-items: center; }
+.pf:not(.on)::before, .pfh-sk { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #f3efe9 30%, #fbf9f6 50%, #f3efe9 70%) 0 0 / 300% 100%; animation: pfsk 1.3s linear infinite; }
+@keyframes pfsk { to { background-position: -150% 0; } }
+.pf img { width: 86%; height: 86%; object-fit: contain; opacity: 0; transform: scale(.92); transition: opacity .45s var(--e-out, cubic-bezier(.2, .8, .2, 1)), transform .55s var(--e-out, cubic-bezier(.2, .8, .2, 1)); }
+.pf img.ld { opacity: 1; transform: none; }
+.pf.z { cursor: zoom-in; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1), box-shadow .3s; }
+@media (hover: hover) { .pf.z:hover { transform: scale(1.08); box-shadow: 0 0 0 1px rgba(20, 145, 127, .35), 0 8px 18px -6px rgba(20, 60, 50, .3); } }
+.pf-none { display: grid; place-items: center; width: 100%; height: 100%; background: #f6f3ef; }
+.pf-none img { width: 46%; height: auto; opacity: .35 !important; transform: none !important; filter: grayscale(1); }
+.mx td .pf { --s: 46px; border-radius: 10px; }
+.la .pf { --s: 40px; border-radius: 10px; }
+button.la:has(.pf) { grid-template-columns: auto auto 1fr auto; }
+.lt td .pf { --s: 50px; }
+
+/* riquadro del prodotto (pagina del Listino) */
+.pfh { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 28px; align-items: center; padding: 22px !important; overflow: hidden; }
+.pfh-img { position: relative; aspect-ratio: 1; width: 100%; border: 0; padding: 0; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(60, 40, 20, .07), 0 18px 40px -22px rgba(40, 30, 20, .35); overflow: hidden; display: grid; place-items: center; font: inherit; }
+button.pfh-img { cursor: zoom-in; }
+.pfh-img > img { width: 88%; height: 88%; object-fit: contain; opacity: 0; transform: scale(.94) translateY(6px); transition: opacity .6s var(--e-out, cubic-bezier(.2, .8, .2, 1)), transform .9s var(--e-out, cubic-bezier(.2, .8, .2, 1)); }
+.pfh-img > img.ld { opacity: 1; transform: none; }
+@media (hover: hover) { button.pfh-img:hover > img.ld { transform: scale(1.045); } }
+.pfh-zoom { position: absolute; right: 10px; bottom: 10px; padding: 5px 10px; border-radius: 99px; font-size: 12px; color: #fff; background: rgba(29, 23, 20, .72); opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; pointer-events: none; }
+@media (hover: hover) { button.pfh-img:hover .pfh-zoom { opacity: 1; transform: none; } }
+@media (hover: none) { .pfh-zoom { opacity: .9; transform: none; } }
+.pfh-img .pf-none { border-radius: 18px; }
+.pfh-tx { display: grid; gap: 10px; align-content: center; min-width: 0; justify-items: start; }
+.pfh-tx .eyebrow { color: var(--accent, #14917f); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 11.5px; }
+.pfh-tx h2 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.15; letter-spacing: -.02em; }
+.pfh-var { margin: 0; font-size: 16px; font-weight: 500; color: #3c3732; }
+.pfh-tx p.muted { margin: 0; max-width: 56ch; line-height: 1.5; }
+.pfh-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.pfh-tx .sk { display: block; height: 14px; border-radius: 7px; background: #f1ede7; }
+.pfh.on .pfh-tx > * { animation: pfin .6s var(--e-out, cubic-bezier(.2, .8, .2, 1)) both; }
+.pfh.on .pfh-tx > :nth-child(2) { animation-delay: .06s; } .pfh.on .pfh-tx > :nth-child(3) { animation-delay: .12s; } .pfh.on .pfh-tx > :nth-child(4) { animation-delay: .18s; } .pfh.on .pfh-tx > :nth-child(n+5) { animation-delay: .24s; }
+@keyframes pfin { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 700px) { .pfh { grid-template-columns: 1fr; gap: 18px; padding: 16px !important; } .pfh-img { max-width: 360px; justify-self: center; } }
+
+/* foto a tutto schermo */
+html.pfx-on { overflow: hidden; }
+.pfx { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.pfx-bg { position: absolute; inset: 0; background: rgba(22, 17, 14, .78); opacity: 0; transition: opacity .32s; }
+.pfx-card { position: relative; margin: 0; width: min(920px, 100%); max-height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .6); opacity: 0; transform: translateY(18px) scale(.96); transition: opacity .32s, transform .45s cubic-bezier(.2, .9, .25, 1); }
+.pfx.in .pfx-bg { opacity: 1; } .pfx.in .pfx-card { opacity: 1; transform: none; }
+.pfx.out .pfx-card { transition-duration: .22s; transform: translateY(10px) scale(.97); }
+.pfx-stage { position: relative; overflow: hidden; height: min(72vh, 760px); display: grid; place-items: center; cursor: zoom-in; touch-action: none; background: #fff; }
+.pfx-stage.zm { cursor: zoom-out; }
+.pfx-stage img { width: 92%; height: 92%; object-fit: contain; opacity: 0; transition: opacity .4s, transform .45s cubic-bezier(.2, .8, .2, 1); user-select: none; -webkit-user-drag: none; }
+.pfx-stage img.ld { opacity: 1; }
+.pfx-stage.zm img { transform: scale(2.4); transition: opacity .4s, transform .45s cubic-bezier(.2, .8, .2, 1), transform-origin .12s linear; }
+.pfx figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-top: 1px solid rgba(60, 40, 20, .08); }
+.pfx figcaption > span:first-child { display: grid; gap: 2px; min-width: 0; }
+.pfx figcaption small { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent, #14917f); font-weight: 600; }
+.pfx figcaption b { font-size: 17px; } .pfx figcaption em { font-style: normal; color: #5d6570; font-size: 13.5px; }
+.pfx-act { display: flex; gap: 8px; flex: none; }
+.pfx-hint { margin: 0; padding: 0 18px 12px; font-size: 12px; color: #9aa0a8; }
+@media (max-width: 560px) { .pfx { padding: 0; } .pfx-card { border-radius: 0; height: 100%; width: 100%; } .pfx-stage { height: auto; } }
+@media (prefers-reduced-motion: reduce) { .pf img, .pfh-img > img, .pfx-card, .pfx-bg { transition: none !important; } }

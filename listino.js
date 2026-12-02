@@ -4,6 +4,7 @@
   'use strict';
   let H = null, SOGLIE = null, loadingS = null;
   const LSK = 'fo_soglie';
+  const pf = (c, z) => window.FFOTO ? FFOTO.tag(c, z) : '';
 
   // ---------- dati ----------
   function purchases() {
@@ -97,10 +98,10 @@
         <div class="lk"><small>Spesa totale</small><b>${H.eur(spend)}</b><span>al netto degli sconti, IVA esclusa</span></div>
         <div class="lk ${up ? 'bad' : ''}"><small>Prezzi aumentati</small><b>${H.num(up)}</b><span>rispetto all'acquisto precedente</span></div>
         <div class="lk ${dn ? 'good' : ''}"><small>Prezzi scesi</small><b>${H.num(dn)}</b><span>rispetto all'acquisto precedente</span></div></div>
-      ${A.length ? `<div class="card"><div class="card-h"><h3>Avvisi sui prezzi</h3><span class="muted small">${H.num(A.length)}</span></div><div class="lal">${A.slice(0, V.lalAll ? 999 : 6).map(a => `<button type="button" class="la ${a.l}" data-prod="${esc(a.p.cod)}"><i></i><span><b>${esc(a.p.desc || a.p.cod)}</b><small>${esc(a.t)}</small></span><em>${esc(a.p.cod)}</em></button>`).join('')}</div>${A.length > 6 && !V.lalAll ? '<div style="text-align:center;margin-top:10px"><button type="button" class="btn sm" data-lalall>Mostra tutti gli avvisi</button></div>' : ''}</div>` : ''}
+      ${A.length ? `<div class="card"><div class="card-h"><h3>Avvisi sui prezzi</h3><span class="muted small">${H.num(A.length)}</span></div><div class="lal">${A.slice(0, V.lalAll ? 999 : 6).map(a => `<button type="button" class="la ${a.l}" data-prod="${esc(a.p.cod)}"><i></i>${pf(a.p.cod, false)}<span><b>${esc(a.p.desc || a.p.cod)}</b><small>${esc(a.t)}</small></span><em>${esc(a.p.cod)}</em></button>`).join('')}</div>${A.length > 6 && !V.lalAll ? '<div style="text-align:center;margin-top:10px"><button type="button" class="btn sm" data-lalall>Mostra tutti gli avvisi</button></div>' : ''}</div>` : ''}
       <div class="card"><div class="card-h"><h3>Listino</h3><span class="muted small">prezzo netto pagato · ${q ? `${H.num(P.length)} su ${H.num(all.length)}` : 'clicca un prodotto per i dettagli'}</span></div>
         <div class="lt-wrap"><table class="lt"><thead><tr>${th('desc', 'Prodotto', 'l')}${th('now', 'Ultimo prezzo')}${th('ch', 'Variazione')}<th class="c">Andamento</th>${th('d', 'Ultimo acquisto')}${th('q', 'Pezzi acquistati')}${th('spend', 'Spesa')}${th('a', 'Avvisi', 'c')}</tr></thead>
-        <tbody>${P.map((p, i) => `<tr data-prod="${esc(p.cod)}" style="--n:${Math.min(i, 20)}" tabindex="0"><td class="l" data-label="Prodotto"><b>${esc(p.desc || p.cod)}</b><small>${esc(p.cod)} · ${p.L.length === 1 ? '1 acquisto' : H.num(p.L.length) + ' acquisti'}</small></td>
+        <tbody>${P.map((p, i) => `<tr data-prod="${esc(p.cod)}" style="--n:${Math.min(i, 20)}" tabindex="0"><td class="l" data-label="Prodotto"><span class="pdc">${pf(p.cod, false)}<span><b>${esc(p.desc || p.cod)}</b><small>${esc(p.cod)} · ${p.L.length === 1 ? '1 acquisto' : H.num(p.L.length) + ' acquisti'}</small></span></span></td>
           <td data-label="Ultimo prezzo"><b class="lp">${H.eur(p.now)}</b><small>${unitLbl(p)}</small></td><td data-label="Variazione">${chip(p)}</td><td class="c" data-label="Andamento">${spark(p.L, p.per)}</td>
           <td data-label="Ultimo acquisto">${esc(H.dt(p.last.d))}<small>${esc(p.last.pz)}</small></td><td data-label="Pezzi acquistati">${H.num(p.q)}</td><td data-label="Spesa"><b>${H.eur(p.spend)}</b></td>
           <td class="c" data-label="Avvisi">${p.lvl ? `<span class="ldot ${p.lvl}" title="${esc(p.A.map(a => a.t).join(' · '))}">${p.A.length}</span>` : (p.soglia ? '<span class="lbell" title="Avviso impostato">🔔</span>' : '')}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">Nessun prodotto trovato</td></tr>`}</tbody></table></div></div>`;
@@ -128,6 +129,7 @@
     const stat = (l, val, sub = '', cls = '') => `<div class="lk ${cls}"><small>${l}</small><b>${val}</b><span>${sub}</span></div>`;
     const tipData = esc(JSON.stringify(L.map(x => [H.dt(x.d), x.num, x.pz, H.eur(x.unit * per), H.num(x.q)])));
     return `<nav class="crumbs" aria-label="Percorso"><button type="button" data-lstback>Listino</button><i>›</i><b>${esc(p.desc || p.cod)}</b></nav>
+      ${window.FFOTO ? FFOTO.hero(p.cod) : ''}
       <div class="lkp">${stat('Ultimo prezzo netto', H.eur(p.now), unitLbl(p), p.soglia && p.now > p.soglia ? 'bad' : '')}${stat('Rispetto al precedente', p.prev ? `${p.ch > 0 ? '+' : ''}${H.num(p.ch, 1)}%` : '—', p.prev ? `prima ${H.eur(p.before)}` : 'primo acquisto', p.prev ? (p.ch >= .5 ? 'bad' : p.ch <= -.5 ? 'good' : '') : '')}${stat('Media · min · max', H.eur(p.avg), `${H.eur(p.min)} · ${H.eur(p.max)}`)}${stat('Totale acquistato', H.num(p.q) + ' ' + esc(String(p.last.um).toLowerCase()), `${H.eur(p.spend)} in ${H.num(p.n)} ${p.n === 1 ? 'ordine' : 'ordini'}`)}</div>
       ${p.A.length ? `<div class="card"><div class="card-h"><h3>Avvisi</h3><span class="muted small">${H.num(p.A.length)}</span></div><div class="lal">${p.A.map(a => `<div class="la ${a.l}"><i></i><span><b>${esc(a.t)}</b></span></div>`).join('')}</div></div>` : ''}
       <div class="card"><div class="card-h"><h3>Andamento del prezzo netto</h3><span class="muted small">${unitLbl(p)} · sconti compresi, IVA esclusa</span></div>
