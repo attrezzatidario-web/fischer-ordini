@@ -14,7 +14,7 @@ L'utente (Dario) fa solo tre cose:
 2. carica i **DDT** Fischer (PDF);
 3. incolla i **link di tracciamento** del corriere (Shippeo).
 
-Tutto il resto è automatico: lettura dei PDF, collegamenti ordine ↔ DDT ↔ tracciamento, controlli, stato delle spedizioni aggiornato ogni ora, mappa, listino prezzi con avvisi, mail ai piazzali.
+Tutto il resto è automatico: lettura dei PDF, collegamenti ordine ↔ DDT ↔ tracciamento, controlli, stato delle spedizioni aggiornato ogni 30 minuti, mappa, listino prezzi con avvisi, mail ai piazzali.
 
 - **Sito / app**: https://attrezzatidario-web.github.io/fischer-ordini/ (GitHub Pages, installabile come app)
 - **Repository**: https://github.com/attrezzatidario-web/fischer-ordini (pubblico, ramo `main`)
@@ -48,7 +48,7 @@ Google Apps Script (web app, esegui come: me, accesso: chiunque)
    ├─ Foglio «Mail piazzali»   piazzale → indirizzi email
    ├─ Foglio «Impostazioni»    oggetto/testo/cc/corpo della mail, firmaFile (id Drive), soglie (JSON prezzi)
    ├─ Drive «Fischer PDF»      PDF caricati + immagine della firma
-   └─ Shippeo API pubblica     letta dallo script (UrlFetchApp) + attivatore ogni ora
+   └─ Shippeo API pubblica     letta dallo script (UrlFetchApp) + attivatore ogni 30 minuti (everyMinutes(30); dopo il cambio va rieseguito attivaAggiornamenti)
 ```
 
 - **Collegamento**: `SCRIPT_URL` è scritto in `app.js`; il codice di accesso (CHIAVE) lo inserisce l'utente una volta, oppure arriva con il **link di invito** `#accesso=CHIAVE` (frammento, rimosso subito con `history.replaceState`). Modalità **prova** = tutto in `localStorage` (`fo_docs`), senza Google.
@@ -122,7 +122,7 @@ Apri lo script (progetto Apps Script collegato al foglio «Fischer ordini») →
 
 - **Panoramica**: saluto con titolo animato, riquadro impilato «Ordini aperti» (importo), 6 indicatori con grafici a colonne (8 settimane) o a segmenti; **mappa** (sagoma bianca di tutta l'Italia ad alta definizione, piazzali numerati blu con nomi, rotte curve sfumate da Padova, punto rosso «PADOVA partenza», 2D/3D, zoom vettoriale nitido con +/−/⛶, doppio clic, Ctrl+rotella, due dita; punti e nomi a misura costante); elenco piazzali numerato + prossimi arrivi; grafici (stato ordini, puntualità, andamento settimanale); Spedizioni in viaggio / Attività recenti / Da controllare con «Mostra tutti».
 - **Ordini / DDT a livelli**: scegli il piazzale (schede con numeri e stato) → elenco di quel piazzale (filtri per stato) → dettaglio su pagina propria. Percorso in alto «DDT › Torino › DDT 112638». Nella pagina dell'ordine i DDT sono righe compatte.
-- **Tracciamento**: pannello con fasi, eventi (automatici e manuali), corriere, consegna prevista; aggiornamento ogni ora dallo script.
+- **Tracciamento**: pannello con fasi, eventi (automatici e manuali), corriere, consegna prevista; aggiornamento ogni 30 minuti dallo script.
 - **Mail al piazzale** (pulsante nel DDT): `.eml` con destinatari del piazzale, oggetto `INVIO ORDINE FISCHER – DDT {ddt} – {piazzale}`, testo di Dario (20 pt, Calibri), link, riquadro dati, firma (immagine inline `cid:`), PDF del DDT allegato da Drive. Segnaposti: `{ddt} {data} {ordine} {piazzale} {link} {corriere} {colli} {arrivo} {dettagli}`, `**grassetto**`.
 - **Listino**: prezzo netto = importo/quantità × (1 − sconto testata), mostrato per la stessa unità della conferma (es. € / 100 pz); variazioni, mini-grafici, avvisi (aumento, calo, sconto ridotto, listino cambiato, sopra la media, nuovo, soglia superata), pagina prodotto con grafico e storico acquisti, soglia «avvisami se supera». Contatore avvisi sul menu e in «Da controllare».
 - **App installabile** (Android, iPhone, computer), funziona senza linea con gli ultimi dati; zoom della pagina bloccato sul telefono (resta solo sulla mappa).

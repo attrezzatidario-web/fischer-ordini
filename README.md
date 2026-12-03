@@ -30,7 +30,7 @@ I dati **non stanno su GitHub**: stanno nel tuo Google Foglio, con i PDF archivi
    - nome `CHIAVE`;
    - valore: un codice lungo inventato da te. È la password del sito: non scriverlo in chat e non metterlo su GitHub.
 4. Torna all'editor, scegli la funzione **`prepara`** e premi **Esegui**. Google chiede le autorizzazioni (Fogli e Drive): accetta. Vengono creati i fogli «Ordini» e «DDT» e la cartella «Fischer PDF».
-5. Scegli la funzione **`attivaAggiornamenti`** e premi **Esegui**. Accetta l'autorizzazione «connessione a servizi esterni»: serve per leggere Shippeo. Da quel momento le spedizioni si aggiornano ogni ora.
+5. Scegli la funzione **`attivaAggiornamenti`** e premi **Esegui**. Accetta l'autorizzazione «connessione a servizi esterni»: serve per leggere Shippeo. Da quel momento le spedizioni si aggiornano ogni 30 minuti.
 6. **Esegui il deployment → Nuovo deployment → tipo App web**:
    - Esegui come: **Me**;
    - Chi ha accesso: **Chiunque**. Lo script risponde solo a chi conosce il codice.

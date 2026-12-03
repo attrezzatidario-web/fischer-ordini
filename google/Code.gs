@@ -2,7 +2,7 @@
    Fogli: «Ordini» e «DDT» (una riga per documento, colonne leggibili + colonna «dati» con tutto).
    PDF: cartella «Fischer PDF» nel Drive di chi ha distribuito lo script.
    Accesso: il codice si legge dalla proprietà dello script CHIAVE (mai scritto qui).
-   Tracciamento: dai link Shippeo legge fasi, hub, date e consegna prevista; ogni ora aggiorna da solo
+   Tracciamento: dai link Shippeo legge fasi, hub, date e consegna prevista; ogni 30 minuti aggiorna da solo
    le spedizioni ancora in viaggio (attivare una volta con la funzione «attivaAggiornamenti»). */
 
 const FOGLI = { ordine: 'Ordini', ddt: 'DDT' };
@@ -293,7 +293,7 @@ function unisci(x, info) {
 }
 function etichetta(st) { const f = FASI.filter(function (f) { return f[0] === st; })[0]; return f ? f[1] : st === 'problema' ? 'Problema / giacenza' : st; }
 
-/* aggiorna tutte le spedizioni Shippeo ancora in viaggio (ogni ora, e quando si apre il sito) */
+/* aggiorna tutte le spedizioni Shippeo ancora in viaggio (ogni 30 minuti, e quando si apre il sito) */
 function aggiornaTracciamenti(soloVecchie) {
   const docs = elenco(), byId = {}, cambiati = {};
   docs.forEach(function (d) { byId[d.id] = d; });
@@ -341,7 +341,7 @@ function salvaDati(x) {
   Object.keys(set).forEach(function (k) { const c = H.indexOf(k); if (c >= 0) sh.getRange(r, c + 1).setNumberFormat('@').setValue(set[k]); });
 }
 
-/* ---------- da eseguire una volta: aggiornamento automatico ogni ora ---------- */
+/* ---------- da eseguire una volta: aggiornamento automatico ogni 30 minuti (rieseguire dopo ogni cambio) ---------- */
 function aggiornaOgniOra() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
@@ -349,6 +349,6 @@ function aggiornaOgniOra() {
 }
 function attivaAggiornamenti() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (/^aggiorna/.test(t.getHandlerFunction())) ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('aggiornaOgniOra').timeBased().everyHours(1).create();
-  Logger.log('Aggiornamento automatico attivo: ogni ora. Spedizioni aggiornate adesso: ' + aggiornaTracciamenti(false));
+  ScriptApp.newTrigger('aggiornaOgniOra').timeBased().everyMinutes(30).create();
+  Logger.log('Aggiornamento automatico attivo: ogni 30 minuti. Spedizioni aggiornate adesso: ' + aggiornaTracciamenti(false));
 }
