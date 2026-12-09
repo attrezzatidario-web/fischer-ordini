@@ -66,6 +66,7 @@ Google Apps Script (web app, esegui come: me, accesso: chiunque)
 | `parser.js` | lettura PDF Fischer con pdf.js (testo con posizioni): `FP.read(u8)` → `{tipo:'ordine'|'ddt', doc}`. Fatture rifiutate. |
 | `pan.js` | **generato** (non modificarlo a mano): Panoramica completa. Sorgente in `strumenti/pan.src.js` + confini `strumenti/regioni.json` → `python3 strumenti/build-pan.py`. |
 | `mail.js` | «Mail al piazzale»: file `.eml` per Outlook (bozza pronta: `X-Unsent: 1`), lettura firma da `.msg` Outlook (lettore CFB scritto a mano), impostazioni indirizzi/testo/firma. |
+| `posta.js` | «Configuratore mail» (pulsante «Scrivi ai piazzali» nella Panoramica): modelli, piazzali (tutti / per azienda / a scelta), supervisori in copia che si spuntano da soli, Ccn, una mail per piazzale, allegati → `.eml`. Rubrica (aziende + supervisori) nel foglio «Impostazioni», riga `rubrica` (azione `salvarubrica`); classi CSS con prefisso `pq` (non `pz`: già usato). |
 | `foto.js`, `foto.json` | foto ufficiali dei prodotti (media.fischer.group) nel Listino, negli ordini e nei DDT; clic = foto a tutto schermo con ingrandimento. `foto.json` si rigenera con `python3 strumenti/foto.py ../centrodicosto-app/cat-fischer.json` (solo nomi, foto e link: niente prezzi). |
 | `listino.js` | «Listino»: prodotti acquistati, prezzo netto reale, variazioni, andamento, avvisi automatici e soglie per prodotto. |
 | `theme.css` | tutta la grafica attuale (molti blocchi aggiunti in coda, gli ultimi vincono). `style.css` = base. |
@@ -99,7 +100,7 @@ Google Apps Script (web app, esegui come: me, accesso: chiunque)
 - Controlli per ordine e DDT (`checksO`, `checksD`) → riquadro «Da controllare».
 
 ### Script Google (Code.gs) — azioni
-`ping`, `track` (legge Shippeo per un link), `list` (**senza blocco**, per non scadere), `config`, `leggipdf` (solo PDF nella cartella «Fischer PDF»), e con blocco: `save`, `delete`, `aggiorna` (tryLock: se è già in corso un aggiornamento restituisce `occupato`), `pdf`, `salvaconfig`, `salvasoglie`.
+`ping`, `track` (legge Shippeo per un link), `list` (**senza blocco**, per non scadere), `config`, `leggipdf` (solo PDF nella cartella «Fischer PDF»), e con blocco: `save`, `delete`, `aggiorna` (tryLock: se è già in corso un aggiornamento restituisce `occupato`), `pdf`, `salvaconfig`, `salvasoglie`, `salvarubrica`.
 Funzioni da editor: `prepara` (crea fogli/cartella), `attivaAggiornamenti` (attivatore orario `aggiornaOgniOra`). Shippeo: `api.shippeo.com/core/public/orders?token=` e `…/goods/order/overview?token=` con intestazioni Origin/Referer.
 
 ---
@@ -109,7 +110,7 @@ Funzioni da editor: `prepara` (crea fogli/cartella), `attivaAggiornamenti` (atti
 **Sito**
 1. `git pull --rebase`
 2. modifica; se tocchi la Panoramica modifica `strumenti/pan.src.js` e lancia `python3 strumenti/build-pan.py`
-3. aumenta `?v=N` del file cambiato in `index.html` (versioni attuali: style 7, theme 49, parser 4, pan 30, mail 6, listino 5, foto 1, app 29); se cambia `sw.js` cambia anche `CACHE`
+3. aumenta `?v=N` del file cambiato in `index.html` (versioni attuali: style 7, theme 50, parser 4, pan 31, mail 7, posta 1, listino 5, foto 1, app 30); se cambia `sw.js` cambia anche `CACHE`
 4. prove (vedi `strumenti/test/LEGGIMI.md`): server locale `python3 -m http.server 8766`, poi `vis.js`, `mob.js`, `perf.js`, `pwa.js`
 5. commit con messaggio in italiano + `git push origin main` → GitHub Pages pubblica in ~2 minuti; l'app si aggiorna da sola.
 

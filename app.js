@@ -610,6 +610,7 @@
     if ((x = b('[data-mpz]'))) { V.tab = 'ord'; V.fpz = x.dataset.mpz; V.fst = ''; V.open = ''; return render(); }
     if ((x = b('[data-pz]'))) { V.tab = 'ord'; V.fpz = x.dataset.pz; V.fst = 'aperti'; V.open = ''; return render(); }
     if ((x = b('[data-open]'))) { V.open = x.dataset.open; window.scrollTo(0, 0); return render(); }
+    if (b('[data-compose]')) { if (window.FPOSTA) FPOSTA.open(); return; }
     if ((x = b('[data-mail]'))) { const d = DOCS.get(x.dataset.mail); if (d && window.FMAIL) FMAIL.open(d); return; }
     if (b('[data-mset]') && !b('.dlg')) { if (window.FMAIL) FMAIL.settings(); return; }
     if (b('[data-back]')) { V.anim = V.tab === 'pan' && 'lite'; V.open = ''; return render(); }

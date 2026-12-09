@@ -169,10 +169,10 @@
   const wrap = s => s.replace(/.{1,76}/g, '$&\r\n');
   const hdr = s => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64u(s)}?=`;
   const addr = L => L.map(x => x.n ? `${hdr('"' + x.n + '"')} <${x.e}>` : x.e).join(',\r\n ');
-  function eml({ to, cc, subject, html, inline = [], pdf, pdfName }) {
+  function eml({ to, cc = [], bcc = [], subject, html, inline = [], pdf, pdfName, files = [] }) {
     const B1 = 'fo_mix_' + Math.random().toString(36).slice(2), B2 = 'fo_rel_' + Math.random().toString(36).slice(2);
     const p = [
-      'X-Unsent: 1', `To: ${addr(to)}`, ...(cc.length ? [`Cc: ${addr(cc)}`] : []), `Subject: ${hdr(subject)}`,
+      'X-Unsent: 1', ...(to.length ? [`To: ${addr(to)}`] : []), ...(cc.length ? [`Cc: ${addr(cc)}`] : []), ...(bcc.length ? [`Bcc: ${addr(bcc)}`] : []), `Subject: ${hdr(subject)}`,
       'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B1}"`, '', `--${B1}`,
       `Content-Type: multipart/related; boundary="${B2}"; type="text/html"`, '', `--${B2}`,
       'Content-Type: text/html; charset="utf-8"', 'Content-Transfer-Encoding: base64', '', wrap(b64u(html)),
@@ -180,6 +180,7 @@
     inline.filter(Boolean).forEach(x => { const ext = x.m === 'image/png' ? 'png' : 'jpg'; p.push(`--${B2}`, `Content-Type: ${x.m}; name="${x.id}.${ext}"`, 'Content-Transfer-Encoding: base64', `Content-ID: <${x.id}@fischer-ordini>`, `Content-Disposition: inline; filename="${x.id}.${ext}"`, '', wrap(x.b64)); });
     p.push(`--${B2}--`);
     if (pdf) p.push(`--${B1}`, `Content-Type: application/pdf; name="${pdfName}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${pdfName}"`, '', wrap(pdf));
+    files.forEach(f => { const fn = hdr(f.name).replace(/"/g, ''); p.push(`--${B1}`, `Content-Type: ${f.type}; name="${fn}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${fn}"`, '', wrap(f.b64)); });
     p.push(`--${B1}--`, '');
     return p.join('\r\n');
   }
@@ -336,5 +337,5 @@
     });
   }
 
-  window.FMAIL = { use: h => { H = h; }, open, settings, _parse: parseList, _eml: eml, _msgImages: msgImages };
+  window.FMAIL = { use: h => { H = h; if (window.FPOSTA) FPOSTA.use(h, { load, save, parseList, fmtList, eml, download, logo, toB64 }); }, open, settings, _parse: parseList, _eml: eml, _msgImages: msgImages };
 })();

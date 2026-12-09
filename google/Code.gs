@@ -42,6 +42,7 @@ function esegui(q) {
     if (q.action === 'delete') { elimina(String(q.id || '')); SpreadsheetApp.flush(); return { ok: true }; }
     if (q.action === 'aggiorna') { const n = aggiornaTracciamenti(true); SpreadsheetApp.flush(); return { ok: true, n: n }; }
     if (q.action === 'salvasoglie') { salvaSoglie(String(q.soglie || '{}')); return { ok: true }; }
+    if (q.action === 'salvarubrica') { salvaRiga('rubrica', String(q.rubrica || '{}')); return { ok: true }; }
     if (q.action === 'salvaconfig') { salvaConfig(q.cfg || {}); return { ok: true }; }
     if (q.action === 'pdf') return { ok: true, url: archiviaPdf(String(q.name || 'documento.pdf'), String(q.data || '')) };
   } finally {
@@ -138,7 +139,7 @@ function leggiConfig() {
   const sm = ss.getSheetByName(FOGLIO_MAIL);
   if (sm && sm.getLastRow() > 1) sm.getRange(2, 1, sm.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) { if (r[0].trim() && r[1].trim()) out.piazzali[r[0].trim()] = r[1].trim(); });
   const si = ss.getSheetByName(FOGLIO_IMP);
-  if (si && si.getLastRow() > 0) si.getRange(1, 1, si.getLastRow(), 2).getDisplayValues().forEach(function (r) { const k = r[0].trim(); if (/^(oggetto|testo|cc|corpo|firmaFile|soglie)$/.test(k)) out[k] = r[1]; });
+  if (si && si.getLastRow() > 0) si.getRange(1, 1, si.getLastRow(), 2).getDisplayValues().forEach(function (r) { const k = r[0].trim(); if (/^(oggetto|testo|cc|corpo|firmaFile|soglie|rubrica)$/.test(k)) out[k] = r[1]; });
   if (out.firmaFile) { try { const b = DriveApp.getFileById(out.firmaFile).getBlob(); out.firma = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) { /* firma eliminata */ } }
   delete out.firmaFile;
   return out;
@@ -159,15 +160,17 @@ function salvaConfig(c) {
     let uguale = false; if (fid) { try { uguale = Utilities.base64Encode(DriveApp.getFileById(fid).getBlob().getBytes()) === m[2]; } catch (e) { } }
     if (!uguale) { if (fid) { try { DriveApp.getFileById(fid).setTrashed(true); } catch (e) { } } fid = cartella().createFile(nuova).getId(); }
   } else if (!c.firma) fid = '';
-  const rows = [['oggetto', String(c.oggetto || '')], ['testo', String(c.testo || '')], ['cc', String(c.cc || '')], ['corpo', String(c.corpo || '')], ['firmaFile', fid], ['soglie', vecchia.soglie || '']];
+  const rows = [['oggetto', String(c.oggetto || '')], ['testo', String(c.testo || '')], ['cc', String(c.cc || '')], ['corpo', String(c.corpo || '')], ['firmaFile', fid], ['soglie', vecchia.soglie || ''], ['rubrica', vecchia.rubrica || '']];
   si.clearContents(); si.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows);
 }
-function salvaSoglie(json) {
+function salvaSoglie(json) { salvaRiga('soglie', json); }
+/* una riga «chiave | JSON» nel foglio Impostazioni (soglie del listino, rubrica dei supervisori) */
+function salvaRiga(chiave, json) {
   JSON.parse(json); // deve essere valido
   const ss = SpreadsheetApp.getActive(); let si = ss.getSheetByName(FOGLIO_IMP); if (!si) si = ss.insertSheet(FOGLIO_IMP);
   const n = si.getLastRow(), vals = n ? si.getRange(1, 1, n, 1).getDisplayValues() : [];
-  let r = vals.findIndex(function (x) { return x[0] === 'soglie'; }) + 1; if (!r) r = n + 1;
-  si.getRange(r, 1, 1, 2).setNumberFormat('@').setValues([['soglie', json]]);
+  let r = vals.findIndex(function (x) { return x[0] === chiave; }) + 1; if (!r) r = n + 1;
+  si.getRange(r, 1, 1, 2).setNumberFormat('@').setValues([[chiave, json]]);
 }
 function leggiPdf(url) {
   const id = (url.match(/[-\w]{25,}/) || [])[0]; if (!id) throw new Error('PDF non trovato');

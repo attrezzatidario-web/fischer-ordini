@@ -57,7 +57,7 @@
     const hero = `<section class="hero">
       <div class="hero-copy"><p class="hero-eyebrow">${esc(dataLunga.charAt(0).toUpperCase() + dataLunga.slice(1))} · ecco la situazione degli ordini Fischer</p>
         <h1>${words(saluto + '!')}</h1>
-        <div class="hero-actions"><button type="button" class="btn xl white" data-up>${'<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>'}Carica PDF</button><button type="button" class="btn xl white" data-paste>${ico('link')}Incolla link</button>
+        <div class="hero-actions"><button type="button" class="btn xl white" data-up>${'<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>'}Carica PDF</button><button type="button" class="btn xl white" data-paste>${ico('link')}Incolla link</button><button type="button" class="btn xl ghost-w" data-compose title="Configuratore mail: scrivi a uno, alcuni o tutti i piazzali"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>Scrivi ai piazzali</button>
           <span class="dz-hint"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg>oppure trascina i PDF in un punto qualsiasi della pagina</span>
         </div></div>
       <div class="hero-mid">
