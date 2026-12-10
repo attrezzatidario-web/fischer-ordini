@@ -118,7 +118,7 @@
           <label class="fld"><small>Oggetto</small><input type="text" data-ogg value="${esc(S.ogg)}" placeholder="Oggetto della mail"></label>
           <label class="fld"><small>Testo · **parola** = grassetto · riga che inizia con «-» = elenco puntato · {piazzale} = nome del piazzale (con «una mail per piazzale»)</small><textarea data-txt rows="11" placeholder="Scrivi qui il testo della mail…">${esc(S.txt)}</textarea></label>
           ${/\{scadenza\}/.test(S.txt) ? `<label class="fld pq-sc"><small>Data per {scadenza}</small><input type="date" data-scad value="${esc(S.scad)}"></label>` : ''}
-          <div class="pqf"><label class="btn sm">📎 Allega file<input type="file" multiple hidden data-file></label><span class="pqf-l">${S.files.map((f, i) => `<span class="chip">${esc(f.name)} <button type="button" data-rmf="${i}" aria-label="Togli">✕</button></span>`).join('')}</span></div></section>
+          <div class="pqf"><label class="pqf-z" data-drop><input type="file" multiple hidden data-file><span class="pqf-ic"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></span><span class="pqf-t"><b>Allega file</b><small>Trascinali qui oppure clicca per sceglierli · massimo 18 MB</small></span></label><div class="pqf-l">${fileChips()}</div></div></section>
         <section class="pqs" style="--i:4"><h4><span>5</span>Opzioni</h4>
           <div class="pqo">
             <label class="pq-tg"><input type="checkbox" data-opt="grafica"${S.stile === 'grafica' ? ' checked' : ''}><span></span><b>Grafica professionale</b><small>intestazione con logo, impaginazione curata</small></label>
@@ -131,6 +131,10 @@
         <button type="button" class="btn primary pqc-go" data-go><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><span>Scarica la mail per Outlook</span></button></aside></div>`;
       wire(); refresh(true);
     }
+    const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
+    const ext = n => (String(n).split('.').pop() || '').slice(0, 4).toUpperCase();
+    const tipo = n => /pdf/i.test(ext(n)) ? 'pdf' : /xls|csv/i.test(ext(n)) ? 'xls' : /doc|rtf|txt/i.test(ext(n)) ? 'doc' : /png|jpe?g|gif|webp|heic/i.test(ext(n)) ? 'img' : 'alt';
+    function fileChips() { return S.files.map((f, i) => `<div class="pqf-f" style="--i:${i}"><span class="pqf-x ${tipo(f.name)}">${esc(ext(f.name) || 'FILE')}</span><span class="pqf-n"><b>${esc(f.name)}</b><small>${kb(f.size)}</small></span><button type="button" data-rmf="${i}" aria-label="Togli ${esc(f.name)}">✕</button></div>`).join(''); }
     // ---- riepilogo, anteprima e conteggi ----
     let tPrev = 0, sigImg = null;
     const recips = () => { const to = []; [...S.pz].forEach(p => addr(p).forEach(x => to.push({ ...x, pz: p }))); return to; };
@@ -176,6 +180,12 @@
         if ((x = e.target.closest('[data-rmf]'))) { S.files.splice(+x.dataset.rmf, 1); return filesUI(); }
         if (e.target.closest('[data-go]')) return scarica();
       });
+      const z = B.querySelector('[data-drop]');
+      if (z) {
+        ['dragenter', 'dragover'].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add('over'); }));
+        ['dragleave', 'drop'].forEach(t => z.addEventListener(t, e => { e.preventDefault(); if (t === 'dragleave' && z.contains(e.relatedTarget)) return; z.classList.remove('over'); }));
+        z.addEventListener('drop', e => { [...(e.dataTransfer && e.dataTransfer.files || [])].forEach(f => S.files.push(f)); filesUI(); });
+      }
       B.addEventListener('change', e => {
         const t = e.target;
         if (t.matches('[data-sup]')) { S.supTouched = true; t.checked ? S.sup.add(+t.dataset.sup) : S.sup.delete(+t.dataset.sup); return refresh(); }
@@ -194,7 +204,7 @@
       if (has && !el) { const l = document.createElement('label'); l.className = 'fld pq-sc'; l.innerHTML = '<small>Data per {scadenza}</small><input type="date" data-scad>'; B.querySelector('[data-txt]').closest('.fld').after(l); if (!S.scad) { const d = new Date(Date.now() + 7 * 864e5); S.scad = d.toISOString().slice(0, 10); } l.querySelector('input').value = S.scad; }
       else if (!has && el) el.remove();
     }
-    function filesUI() { const tot = S.files.reduce((a, f) => a + f.size, 0); if (tot > 18e6) { S.files.pop(); H.toast('Allegati troppo grandi (massimo 18 MB in tutto)', true); } B.querySelector('.pqf-l').innerHTML = S.files.map((f, i) => `<span class="chip">${esc(f.name)} <button type="button" data-rmf="${i}" aria-label="Togli">✕</button></span>`).join(''); refresh(); }
+    function filesUI() { const tot = S.files.reduce((a, f) => a + f.size, 0); if (tot > 18e6) { S.files.pop(); H.toast('Allegati troppo grandi (massimo 18 MB in tutto)', true); } B.querySelector('.pqf-l').innerHTML = fileChips(); refresh(); }
     async function scarica() {
       if (!S.ogg.trim() && !(await askOk('La mail non ha oggetto. Scaricarla lo stesso?'))) return;
       try {
