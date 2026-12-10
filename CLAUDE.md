@@ -110,7 +110,7 @@ Funzioni da editor: `prepara` (crea fogli/cartella), `attivaAggiornamenti` (atti
 **Sito**
 1. `git pull --rebase`
 2. modifica; se tocchi la Panoramica modifica `strumenti/pan.src.js` e lancia `python3 strumenti/build-pan.py`
-3. aumenta `?v=N` del file cambiato in `index.html` (versioni attuali: style 7, theme 53, parser 4, pan 31, mail 7, posta 4, listino 5, foto 1, app 33); se cambia `sw.js` cambia anche `CACHE`
+3. aumenta `?v=N` del file cambiato in `index.html` (versioni attuali: style 7, theme 54, parser 4, pan 31, mail 7, posta 5, listino 5, foto 1, app 34); se cambia `sw.js` cambia anche `CACHE`
 4. prove (vedi `strumenti/test/LEGGIMI.md`): server locale `python3 -m http.server 8766`, poi `vis.js`, `mob.js`, `perf.js`, `pwa.js`
 5. commit con messaggio in italiano + `git push origin main` → GitHub Pages pubblica in ~2 minuti; l'app si aggiorna da sola.
 

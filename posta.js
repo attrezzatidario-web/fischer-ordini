@@ -192,7 +192,7 @@
       const fr = B.querySelector('iframe'); if (!fr) return;
       const p1 = S.separate && S.pz.size ? [...S.pz][0] : '';
       const h = html({ stile: S.stile, ogg: fillT(S.ogg, p1), txt: fillT(S.txt, p1), px: c.corpo && +c.corpo !== 20 ? `${+c.corpo}pt` : '16px', hasSig: !!c.firma, hasLogo: true, titolo: S.titolo ? fillT(S.ogg, p1) : '' });
-      fr.closest('.pqc-fr').classList.toggle('bianca', S.stile === 'semplice'); fr.srcdoc = h.replace('cid:firma@fischer-ordini', c.firma || '').replace('cid:logo@fischer-ordini', 'logo-fischer.png').replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + '"><style>html{zoom:.78}@media (max-width:520px){html{zoom:.55}}</style></head>');
+      fr.closest('.pqc-fr').classList.toggle('bianca', S.stile === 'semplice'); fr.srcdoc = h.replace('cid:firma@fischer-ordini', c.firma || '').replace('cid:logo@fischer-ordini', 'logo-fischer.png').replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + `"><style>html{zoom:${Math.max(.5, Math.min(1, (fr.clientWidth || 600) / 690)).toFixed(2)}}</style></head>`);
     }
     function autoSup() { if (S.supTouched) return; S.sup = new Set(supFor().map(s => RUB.sup.indexOf(s))); B.querySelectorAll('[data-sup]').forEach(x => { x.checked = S.sup.has(+x.dataset.sup); }); }
     function wire() {
