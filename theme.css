@@ -1326,3 +1326,4 @@ html.pfx-on { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .pqc, .pqs, .pqc-prev, .pqc-b.sw > *, .rb-s { animation: none !important; transition: none !important; } }
 .pqs input[type=email] { height: auto; min-height: 0; }
 .hero-actions .btn.xl { min-width: 0; padding: 0 22px; } .hero-actions .btn.xl.ghost-w { padding: 0 18px; font-size: 14px; }
+.pqc-fr.bianca, .pqc-fr.bianca iframe { background: #fff; }

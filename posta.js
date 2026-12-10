@@ -56,7 +56,12 @@
   function html({ stile, ogg, txt, px, hasSig, hasLogo, titolo }) {
     const body = testoHtml(txt, px);
     const sig = hasSig ? '<img src="cid:firma@fischer-ordini" width="373" alt="Firma" style="display:block;width:373px;max-width:100%;height:auto;margin-top:18px">' : '';
-    if (stile === 'semplice') return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${esc(ogg)}</title></head><body style="margin:0;padding:16px;background:#ffffff">${body}${sig}</body></html>`;
+    if (stile === 'semplice') {
+      // mail bianca come in Outlook: niente intestazioni, solo il testo (o righe vuote per scrivere) e la firma in fondo
+      const vuoto = !String(txt).trim(), P = `margin:0;${FONT};font-size:${px};line-height:1.4;color:${C.ink}`;
+      const spazio = `<p style="${P}">&nbsp;</p>`.repeat(vuoto ? 4 : 1);
+      return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${esc(ogg)}</title></head><body style="margin:0;padding:12px 16px;background:#ffffff">${vuoto ? '' : body}${spazio}${sig.replace('margin-top:18px', 'margin-top:4px')}</body></html>`;
+    }
     return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(ogg)}</title>
 <style>body{margin:0;padding:0}table{border-collapse:collapse}img{border:0;-ms-interpolation-mode:bicubic}@media (max-width:620px){.wrap{width:100%!important}.px{padding-left:20px!important;padding-right:20px!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.bg}">
@@ -77,7 +82,7 @@
     let c;
     try { H.busy('Apro la rubrica…'); c = await K.load(true); await loadRub(c); } catch (e) { H.busy(); return H.toast('Rubrica non letta: ' + e.message); } H.busy();
     const pzAll = [...new Set([...H.pzNames(), ...Object.keys(c.piazzali || {})])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'it'));
-    const S = { mod: 'vuota', pz: new Set(), sup: new Set(), supTouched: false, ogg: '', txt: '', titolo: true, stile: 'grafica', ccn: false, separate: false, scad: '', files: [], tab: 'scrivi' };
+    const S = { mod: 'vuota', pz: new Set(), sup: new Set(), supTouched: false, ogg: '', txt: '', titolo: false, stile: 'semplice', ccn: false, separate: false, scad: '', files: [], tab: 'scrivi' };
     const addr = p => K.parseList((c.piazzali || {})[p]);
     const azOf = p => (RUB.az[p] || '').trim() || nomeDom(domOf(addr(p))) || 'Senza azienda';
     const aziende = () => { const m = new Map(); pzAll.forEach(p => { const a = azOf(p); if (!m.has(a)) m.set(a, []); m.get(a).push(p); }); return [...m].sort((a, b) => a[0].localeCompare(b[0], 'it')); };
@@ -145,8 +150,8 @@
     async function prev() {
       const fr = B.querySelector('iframe'); if (!fr) return;
       const p1 = S.separate && S.pz.size ? [...S.pz][0] : '';
-      const h = html({ stile: S.stile, ogg: fillT(S.ogg, p1), txt: fillT(S.txt, p1) || ' ', px: c.corpo && +c.corpo !== 20 ? `${+c.corpo}pt` : '16px', hasSig: !!c.firma, hasLogo: true, titolo: S.titolo ? fillT(S.ogg, p1) : '' });
-      fr.srcdoc = h.replace('cid:firma@fischer-ordini', c.firma || '').replace('cid:logo@fischer-ordini', 'logo-fischer.png').replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + '"><style>html{zoom:.78}@media (max-width:520px){html{zoom:.55}}</style></head>');
+      const h = html({ stile: S.stile, ogg: fillT(S.ogg, p1), txt: fillT(S.txt, p1), px: c.corpo && +c.corpo !== 20 ? `${+c.corpo}pt` : '16px', hasSig: !!c.firma, hasLogo: true, titolo: S.titolo ? fillT(S.ogg, p1) : '' });
+      fr.closest('.pqc-fr').classList.toggle('bianca', S.stile === 'semplice'); fr.srcdoc = h.replace('cid:firma@fischer-ordini', c.firma || '').replace('cid:logo@fischer-ordini', 'logo-fischer.png').replace('</head>', '<base href="' + location.href.replace(/[^/]*$/, '') + '"><style>html{zoom:.78}@media (max-width:520px){html{zoom:.55}}</style></head>');
     }
     function autoSup() { if (S.supTouched) return; S.sup = new Set(supFor().map(s => RUB.sup.indexOf(s))); B.querySelectorAll('[data-sup]').forEach(x => { x.checked = S.sup.has(+x.dataset.sup); }); }
     function wire() {
@@ -158,6 +163,8 @@
           if (m.id === S.mod) return;
           if (dirty && !(await askOk('Il testo che hai scritto verrà sostituito dal modello. Continuare?', 'Sostituisci'))) return;
           S.mod = m.id; S.ogg = m.ogg; S.txt = m.txt;
+          const vuota = m.id === 'vuota'; S.stile = vuota ? 'semplice' : 'grafica'; S.titolo = !vuota;
+          B.querySelectorAll('[data-opt="grafica"]').forEach(i => { i.checked = !vuota; }); B.querySelectorAll('[data-opt="titolo"]').forEach(i => { i.checked = !vuota; });
           B.querySelectorAll('[data-mod]').forEach(b => b.classList.toggle('on', b === x));
           B.querySelector('[data-ogg]').value = S.ogg; const ta = B.querySelector('[data-txt]'); ta.value = S.txt; ta.classList.remove('flash'); void ta.offsetWidth; ta.classList.add('flash');
           scadField(); refresh(); return;
