@@ -90,7 +90,9 @@
 
     const g = document.createElement('div'); g.className = 'pq-dlg';
     g.innerHTML = `<div class="pqc" role="dialog" aria-label="Configuratore mail">
-      <header class="pqc-h"><div><small>Mail ai piazzali</small><h3>Configuratore mail</h3></div>
+      <header class="pqc-h"><span class="pqc-glow" aria-hidden="true"></span>
+        <span class="pqc-ic" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="env" x="4" y="8" width="24" height="17" rx="3.5"/><path class="flap" d="m5 10 11 8 11-8"/></svg></span>
+        <div class="pqc-tt"><small>Mail ai piazzali</small><h3>Configuratore mail</h3><p class="pqc-live" data-live>Scegli il modello e i destinatari</p></div>
         <nav class="pqc-tabs"><button type="button" data-tab="scrivi" class="on">Scrivi</button><button type="button" data-tab="rubrica">Rubrica e supervisori</button><i></i></nav>
         <button type="button" class="pqc-x" data-x aria-label="Chiudi">✕</button></header>
       <div class="pqc-b"></div></div>`;
@@ -98,28 +100,28 @@
     requestAnimationFrame(() => g.classList.add('in'));
     let B = g.querySelector('.pqc-b');
     const close = () => { g.classList.remove('in'); g.classList.add('out'); document.documentElement.classList.remove('pfx-on'); document.removeEventListener('keydown', kd); setTimeout(() => g.remove(), 280); };
-    const kd = e => { if (e.key === 'Escape' && !g.querySelector('textarea:focus,input:focus')) close(); };
+    const kd = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && S.tab === 'scrivi') { e.preventDefault(); const go = g.querySelector('.pqc-go'); if (go && !go.disabled) go.click(); return; } if (e.key === 'Escape') { if (g.classList.contains('sheet')) return g.classList.remove('sheet'); if (!g.querySelector('textarea:focus,input:focus')) close(); } };
     document.addEventListener('keydown', kd);
     const moveTab = () => { const on = g.querySelector('.pqc-tabs .on'), i = g.querySelector('.pqc-tabs i'); i.style.width = on.offsetWidth + 'px'; i.style.transform = `translateX(${on.offsetLeft}px)`; };
 
     // ---- scheda «Scrivi» ----
     function scrivi() {
       const AZ = aziende();
-      B.innerHTML = `<div class="pqc-grid"><div class="pqc-form">
-        <section class="pqs" style="--i:0"><h4><span>1</span>Modello</h4><div class="pqm">${MOD.map(m => `<button type="button" class="pqm-i${S.mod === m.id ? ' on' : ''}" data-mod="${m.id}"><i>${m.ic}</i><b>${esc(m.t)}</b><small>${esc(m.s)}</small></button>`).join('')}</div></section>
-        <section class="pqs" style="--i:1"><h4><span>2</span>Piazzali<em class="pqs-n" data-npz></em></h4>
+      B.innerHTML = `<div class="pqc-grid"><nav class="pqr" aria-label="Passaggi"><i class="pqr-fill"></i><button type="button" class="pqr-i" data-go-step="mod"><span class="pqr-d"><b>1</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Modello<small data-rs="mod"></small></span></button><button type="button" class="pqr-i" data-go-step="pz"><span class="pqr-d"><b>2</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Piazzali<small data-rs="pz"></small></span></button><button type="button" class="pqr-i" data-go-step="cc"><span class="pqr-d"><b>3</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">In copia<small data-rs="cc"></small></span></button><button type="button" class="pqr-i" data-go-step="txt"><span class="pqr-d"><b>4</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Testo<small data-rs="txt"></small></span></button><button type="button" class="pqr-i" data-go-step="opt"><span class="pqr-d"><b>5</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Opzioni<small data-rs="opt"></small></span></button></nav><div class="pqc-form">
+        <section class="pqs" style="--i:0" data-step="mod"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M4 9h16"/></svg></span>Modello</h4><div class="pqm">${MOD.map(m => `<button type="button" class="pqm-i${S.mod === m.id ? ' on' : ''}" data-mod="${m.id}"><i>${m.ic}</i><b>${esc(m.t)}</b><small>${esc(m.s)}</small></button>`).join('')}</div></section>
+        <section class="pqs" style="--i:1" data-step="pz"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg></span>Piazzali<em class="pqs-n" data-npz></em></h4>
           <div class="pqq"><button type="button" class="pq-chip" data-all>Tutti</button><button type="button" class="pq-chip" data-none>Nessuno</button>${AZ.length > 1 ? `<span class="pqq-l">Per azienda</span>${AZ.map(([a, L]) => `<button type="button" class="pq-chip az" data-az="${esc(a)}">${esc(a)} <em>${L.length}</em></button>`).join('')}` : ''}</div>
           <div class="pqp">${pzAll.map(p => { const n = addr(p).length; return `<button type="button" class="pqp-i${S.pz.has(p) ? ' on' : ''}${n ? '' : ' vuoto'}" data-pz="${esc(p)}"><span class="pq-ck"></span><b>${esc(p)}</b><small>${n ? plur(n, 'indirizzo', 'indirizzi') : 'nessun indirizzo'} · ${esc(azOf(p))}</small></button>`; }).join('')}</div></section>
-        <section class="pqs" style="--i:2"><h4><span>3</span>Supervisori in copia<em class="pqs-n" data-nsup></em></h4>
+        <section class="pqs" style="--i:2" data-step="cc"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19 M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M20 19v-1.5a3.5 3.5 0 0 0-2.5-3.4 M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/></svg></span>Supervisori in copia<em class="pqs-n" data-nsup></em></h4>
           ${RUB.sup.length ? `<div class="pqsup">${RUB.sup.map((s, i) => `<label class="pqsup-i"><input type="checkbox" data-sup="${i}"${S.sup.has(i) ? ' checked' : ''}><span class="pq-ck"></span><span><b>${esc(s.n || s.e)}</b><small>${esc([s.r, s.e].filter(Boolean).join(' · '))}${s.pz && s.pz.length ? ' · ' + esc(s.pz.join(', ')) : ' · tutti i piazzali'}</small></span></label>`).join('')}</div><p class="pqs-hint">Si spuntano da soli i supervisori dei piazzali scelti; puoi cambiare a mano.</p>`
           : `<p class="pqs-hint">Nessun supervisore in rubrica. <button type="button" class="pq-lnk" data-tab="rubrica">Aggiungili</button>: potrai associarli ai piazzali e si metteranno in copia da soli.</p>`}
           <label class="fld"><small>Altri indirizzi in copia (facoltativo)</small><input type="text" data-extra placeholder="nome@esempio.it; altro@esempio.it" value="${esc(S.extra || '')}"></label></section>
-        <section class="pqs" style="--i:3"><h4><span>4</span>Testo</h4>
+        <section class="pqs" style="--i:3" data-step="txt"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M4 6h16 M4 11h16 M4 16h10"/></svg></span>Testo</h4>
           <label class="fld"><small>Oggetto</small><input type="text" data-ogg value="${esc(S.ogg)}" placeholder="Oggetto della mail"></label>
           <label class="fld"><small>Testo · **parola** = grassetto · riga che inizia con «-» = elenco puntato · {piazzale} = nome del piazzale (con «una mail per piazzale»)</small><textarea data-txt rows="11" placeholder="Scrivi qui il testo della mail…">${esc(S.txt)}</textarea></label>
           ${/\{scadenza\}/.test(S.txt) ? `<label class="fld pq-sc"><small>Data per {scadenza}</small><input type="date" data-scad value="${esc(S.scad)}"></label>` : ''}
           <div class="pqf"><label class="pqf-z" data-drop><input type="file" multiple hidden data-file><span class="pqf-ic"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></span><span class="pqf-t"><b>Allega file</b><small>Trascinali qui oppure clicca per sceglierli · massimo 18 MB</small></span></label><div class="pqf-l">${fileChips()}</div></div></section>
-        <section class="pqs" style="--i:4"><h4><span>5</span>Opzioni</h4>
+        <section class="pqs" style="--i:4" data-step="opt"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span>Opzioni</h4>
           <div class="pqo">
             <label class="pq-tg"><input type="checkbox" data-opt="grafica"${S.stile === 'grafica' ? ' checked' : ''}><span></span><b>Grafica professionale</b><small>intestazione con logo, impaginazione curata</small></label>
             <label class="pq-tg"><input type="checkbox" data-opt="titolo"${S.titolo ? ' checked' : ''}><span></span><b>Oggetto come titolo</b><small>l'oggetto in grande all'inizio della mail</small></label>
@@ -127,9 +129,12 @@
             <label class="pq-tg"><input type="checkbox" data-opt="separate"${S.separate ? ' checked' : ''}><span></span><b>Una mail per ogni piazzale</b><small>un file per piazzale, con {piazzale} al posto del nome</small></label>
           </div></section>
       </div>
-      <aside class="pqc-prev"><div class="pqc-sum"></div><div class="pqc-fr"><iframe title="Anteprima della mail" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
-        <button type="button" class="btn primary pqc-go" data-go><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><span>Scarica la mail per Outlook</span></button></aside></div>`;
-      wire(); refresh(true);
+      <aside class="pqc-prev"><div class="pqc-sheet-h"><b>Anteprima</b><button type="button" class="pqc-x" data-sheet-x aria-label="Chiudi l'anteprima">✕</button></div><div class="pqc-sum"></div>
+        <div class="pqc-tool"><span>Anteprima dal vivo</span><div class="pqc-dev" role="group" aria-label="Dispositivo"><button type="button" class="on" data-dev="pc" title="Computer"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button><button type="button" data-dev="tel" title="Telefono"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><i></i></div></div>
+        <div class="pqc-fr"><iframe title="Anteprima della mail" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+        <button type="button" class="pqc-go" data-go><span class="pqc-go-i"><svg class="dl" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><svg class="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sp"></span></span><span class="pqc-go-t">Scarica la mail per Outlook</span><span class="pqc-go-k">Ctrl ↵</span></button></aside></div>
+      <div class="pqbar"><div class="pqbar-s" data-bar>Nessun destinatario</div><button type="button" class="pqbar-p" data-sheet>Anteprima</button><button type="button" class="pqbar-g" data-go><svg viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Scarica</button></div>`;
+      wire(); refresh(true); spy();
     }
     const kb = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
     const ext = n => (String(n).split('.').pop() || '').slice(0, 4).toUpperCase();
@@ -140,15 +145,47 @@
     const recips = () => { const to = []; [...S.pz].forEach(p => addr(p).forEach(x => to.push({ ...x, pz: p }))); return to; };
     const ccList = () => { const L = []; [...S.sup].forEach(i => { const s = RUB.sup[i]; if (s && s.e) L.push({ n: s.n || '', e: s.e.toLowerCase() }); }); K.parseList(S.extra || '').forEach(x => L.push(x)); const seen = new Set(); return L.filter(x => !seen.has(x.e) && seen.add(x.e)); };
     const fillT = (t, p) => t.replace(/\{piazzale\}/g, p || 'piazzale').replace(/\{scadenza\}/g, S.scad ? (() => { const [y, m, d] = S.scad.split('-'); return `${+d} ${MESI[m - 1]} ${y}`; })() : '…');
+    const tween = (el, v) => { if (!el) return; const from = +el.dataset.v || 0; el.dataset.v = v; if (from === v) { el.textContent = v; return; } const t0 = performance.now(), d = 420; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); const st = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (v - from) * e); if (k < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); };
+    // passaggio attivo mentre scorri il modulo
+    function spy() {
+      const secs = [...B.querySelectorAll('[data-step]')], rail = B.querySelector('.pqr'); if (!secs.length || !rail || !('IntersectionObserver' in window)) return;
+      const io = new IntersectionObserver(() => {
+        const top = B.getBoundingClientRect().top + 90; let cur = secs[0];
+        secs.forEach(sec => { if (sec.getBoundingClientRect().top <= top) cur = sec; });
+        if (B.scrollTop + B.clientHeight >= B.scrollHeight - 4) cur = secs[secs.length - 1];
+        const i = secs.indexOf(cur);
+        rail.querySelectorAll('.pqr-i').forEach((r, j) => r.classList.toggle('on', j === i));
+        rail.style.setProperty('--p', i / (secs.length - 1));
+      }, { root: B, threshold: [0, .25, .5, .75, 1], rootMargin: '-80px 0px -40% 0px' });
+      secs.forEach(x => io.observe(x));
+      B.addEventListener('scroll', () => io.takeRecords && io.takeRecords(), { passive: true });
+    }
     function refresh(now) {
       const to = recips(), cc = ccList(), np = S.pz.size, noAddr = [...S.pz].filter(p => !addr(p).length);
       const set = (sel, v) => { const e = B.querySelector(sel); if (e) e.textContent = v; };
       set('[data-npz]', np ? `${plur(np, 'piazzale', 'piazzali')} · ${plur(to.length, 'indirizzo', 'indirizzi')}` : '');
       set('[data-nsup]', cc.length ? plur(cc.length, 'in copia', 'in copia') : '');
-      const sum = B.querySelector('.pqc-sum');
-      if (sum) sum.innerHTML = `<div><small>A${S.ccn && !S.separate ? ' (Ccn)' : ''}</small><b>${np ? (S.separate ? plur(np, 'mail separata', 'mail separate') + ' · ' : '') + plur(to.length, 'indirizzo', 'indirizzi') : '—'}</b></div><div><small>Cc</small><b>${cc.length || '—'}</b></div><div><small>Allegati</small><b>${S.files.length || '—'}</b></div>
-        ${noAddr.length ? `<p class="pqc-w">Senza indirizzi: ${esc(noAddr.join(', '))}. <button type="button" class="pq-lnk" data-tab="rubrica">Aggiungili</button></p>` : ''}`;
-      const go = B.querySelector('[data-go]'); if (go) { go.disabled = !to.length && !cc.length; go.querySelector('span').textContent = S.separate && np > 1 ? `Scarica ${np} mail per Outlook` : 'Scarica la mail per Outlook'; }
+      // riepilogo con «avatar» dei piazzali e numeri che scorrono
+      const sum = B.querySelector('.pqc-sum'), L = [...S.pz];
+      if (sum) {
+        if (!sum.firstChild) sum.innerHTML = `<div class="pqc-av" data-av></div><div class="pqc-k"><small data-to-l>A</small><b data-n-to>0</b><span>indirizzi</span></div><div class="pqc-k"><small>Cc</small><b data-n-cc>0</b><span>in copia</span></div><div class="pqc-k"><small>Allegati</small><b data-n-at>0</b><span>file</span></div><p class="pqc-w" data-warn hidden></p>`;
+        const av = sum.querySelector('[data-av]'), ini = p => p.replace(/[^A-Za-zÀ-ú ]/g, '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        const keep = new Set(L.slice(0, 7)); [...av.children].forEach(el => { if (el.dataset.p && !keep.has(el.dataset.p)) { el.classList.add('out'); setTimeout(() => el.remove(), 260); } else if (!el.dataset.p) el.remove(); });
+        L.slice(0, 7).forEach((p, i) => { if (!av.querySelector(`[data-p="${CSS.escape(p)}"]`)) { const e = document.createElement('span'); e.dataset.p = p; e.title = p; e.textContent = ini(p); e.style.setProperty('--h', (p.length * 47) % 360); av.appendChild(e); } });
+        if (L.length > 7) { const e = document.createElement('span'); e.className = 'more'; e.textContent = '+' + (L.length - 7); av.appendChild(e); }
+        if (!L.length) { const e = document.createElement('em'); e.textContent = 'Nessun piazzale scelto'; av.appendChild(e); }
+        sum.querySelector('[data-to-l]').textContent = S.ccn && !S.separate ? 'A · Ccn' : S.separate && np > 1 ? `A · ${np} mail` : 'A';
+        tween(sum.querySelector('[data-n-to]'), to.length); tween(sum.querySelector('[data-n-cc]'), cc.length); tween(sum.querySelector('[data-n-at]'), S.files.length);
+        const w = sum.querySelector('[data-warn]'); w.hidden = !noAddr.length; if (noAddr.length) w.innerHTML = `Senza indirizzi: ${esc(noAddr.join(', '))}. <button type="button" class="pq-lnk" data-tab="rubrica">Aggiungili</button>`;
+      }
+      const vuoto = !to.length && !cc.length;
+      B.querySelectorAll('[data-go]').forEach(go => { go.disabled = vuoto; const t = go.querySelector('.pqc-go-t'); if (t && !go.classList.contains('busy') && !go.classList.contains('done')) t.textContent = S.separate && np > 1 ? `Scarica ${np} mail per Outlook` : 'Scarica la mail per Outlook'; });
+      // passaggi completati, frase in alto e barra del telefono
+      const done = { mod: true, pz: np > 0, cc: cc.length > 0, txt: !!S.ogg.trim() && (S.mod === 'vuota' || !!S.txt.trim()), opt: S.ccn || S.separate || S.stile !== (S.mod === 'vuota' ? 'semplice' : 'grafica') };
+      const note = { mod: (MOD.find(m => m.id === S.mod) || {}).t, pz: np ? plur(np, 'piazzale', 'piazzali') : 'da scegliere', cc: cc.length ? plur(cc.length, 'persona', 'persone') : 'facoltativo', txt: S.ogg.trim() ? 'oggetto scritto' : 'manca l\'oggetto', opt: [S.stile === 'grafica' ? 'grafica' : 'semplice', S.ccn && 'Ccn', S.separate && 'separate'].filter(Boolean).join(' · ') };
+      Object.keys(done).forEach(k => { const r = B.querySelector(`[data-go-step="${k}"]`); if (r) r.classList.toggle('done', !!done[k]); set(`[data-rs="${k}"]`, note[k] || ''); });
+      const live = g.querySelector('[data-live]'); if (live) live.textContent = np ? `${plur(np, 'piazzale', 'piazzali')} · ${plur(to.length, 'indirizzo', 'indirizzi')}${cc.length ? ` · ${cc.length} in copia` : ''}${S.files.length ? ` · ${plur(S.files.length, 'allegato', 'allegati')}` : ''}` : 'Scegli il modello e i destinatari';
+      set('[data-bar]', np ? `${plur(np, 'piazzale', 'piazzali')} · ${to.length} ind.${cc.length ? ` · ${cc.length} cc` : ''}` : 'Nessun destinatario');
       clearTimeout(tPrev); tPrev = setTimeout(prev, now ? 0 : 220);
     }
     async function prev() {
@@ -173,6 +210,10 @@
           B.querySelector('[data-ogg]').value = S.ogg; const ta = B.querySelector('[data-txt]'); ta.value = S.txt; ta.classList.remove('flash'); void ta.offsetWidth; ta.classList.add('flash');
           scadField(); refresh(); return;
         }
+        if ((x = e.target.closest('[data-go-step]'))) { const sec = B.querySelector(`[data-step="${x.dataset.goStep}"]`); if (sec) B.scrollTo({ top: sec.offsetTop - 16, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+        if ((x = e.target.closest('[data-dev]'))) { B.querySelectorAll('[data-dev]').forEach(b => b.classList.toggle('on', b === x)); B.querySelector('.pqc-fr').classList.toggle('tel', x.dataset.dev === 'tel'); B.querySelector('.pqc-dev').classList.toggle('r', x.dataset.dev === 'tel'); return; }
+        if (e.target.closest('[data-sheet]')) { g.classList.add('sheet'); return; }
+        if (e.target.closest('[data-sheet-x]')) { g.classList.remove('sheet'); return; }
         if ((x = e.target.closest('[data-pz]'))) { const p = x.dataset.pz; S.pz.has(p) ? S.pz.delete(p) : S.pz.add(p); return syncPz(); }
         if (e.target.closest('[data-all]')) { pzAll.forEach(p => S.pz.add(p)); return syncPz(); }
         if (e.target.closest('[data-none]')) { S.pz.clear(); return syncPz(); }
@@ -207,8 +248,10 @@
     function filesUI() { const tot = S.files.reduce((a, f) => a + f.size, 0); if (tot > 18e6) { S.files.pop(); H.toast('Allegati troppo grandi (massimo 18 MB in tutto)', true); } B.querySelector('.pqf-l').innerHTML = fileChips(); refresh(); }
     async function scarica() {
       if (!S.ogg.trim() && !(await askOk('La mail non ha oggetto. Scaricarla lo stesso?'))) return;
+      const gos = [...B.querySelectorAll('[data-go]')], label = t => gos.forEach(b => { const s = b.querySelector('.pqc-go-t'); if (s) s.textContent = t; });
+      gos.forEach(b => { b.classList.remove('done'); b.classList.add('busy'); }); label('Preparo la mail…');
+      let ok = false;
       try {
-        H.busy('Preparo la mail…');
         const lg = S.stile === 'grafica' ? await K.logo() : null;
         const sig = c.firma ? (() => { const m = c.firma.match(/^data:(image\/[\w+]+);base64,(.+)$/); return m ? { m: m[1], b64: m[2], id: 'firma' } : null; })() : null;
         const att = await Promise.all(S.files.map(async f => ({ name: f.name, type: f.type || 'application/octet-stream', b64: K.toB64(new Uint8Array(await f.arrayBuffer())) })));
@@ -224,7 +267,10 @@
         const nome = s => String(s || 'mail').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 70);
         if (S.separate && S.pz.size > 1) { const L = [...S.pz]; for (let i = 0; i < L.length; i++) { make([L[i]], `${nome(fillT(S.ogg, L[i]) || 'Mail')}_${nome(L[i])}.eml`); await new Promise(r => setTimeout(r, 450)); } H.toast(`${L.length} mail pronte: aprile con un doppio clic`); }
         else { make([...S.pz], `${nome(S.ogg || 'Mail ai piazzali')}.eml`); H.toast('Mail pronta: aprila con un doppio clic, si apre in Outlook come bozza'); }
-      } catch (e) { H.toast('Mail non preparata: ' + e.message, true); } finally { H.busy(); }
+        ok = true;
+      } catch (e) { H.toast('Mail non preparata: ' + e.message, true); }
+      gos.forEach(b => { b.classList.remove('busy'); if (ok) b.classList.add('done'); }); if (ok) { label('Mail pronta · è nei download'); g.querySelector('.pqc-ic').classList.add('fly'); }
+      setTimeout(() => { gos.forEach(b => b.classList.remove('done')); g.querySelector('.pqc-ic').classList.remove('fly'); refresh(); }, ok ? 2600 : 0);
     }
     function askOk(msg, ok = 'Scarica') { return new Promise(res => { const d = document.createElement('div'); d.className = 'dlg'; d.style.zIndex = 1200; d.innerHTML = `<form><h3>${esc(msg)}</h3><div class="row"><button type="button" class="btn sm" data-n>Annulla</button><button class="btn primary">${esc(ok)}</button></div></form>`; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target.closest('[data-n]') || e.target === d) { d.remove(); res(false); } }); d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); d.remove(); res(true); }); }); }
 
