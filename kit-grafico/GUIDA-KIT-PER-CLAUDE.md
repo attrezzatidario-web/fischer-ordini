@@ -13,6 +13,7 @@
 | `font/` | font Inter (regular, semibold, bold). |
 | `pwa/` | modello di `manifest.webmanifest`, `sw.js` (service worker), `icone.py` (crea le icone dell'app da un logo PNG). |
 | `test/controllo.js` | prova automatica: 6 schermi da 360 a 1440 px, elementi fuori dai bordi, errori JavaScript, fotogrammi persi scorrendo. |
+| `extra/` | **parte 2** (componenti aggiunti dopo): `extra.css` (da caricare dopo `kit.css`), `kit-extra.js` (`window.KITX`), `vetrina.html` (tutti i componenti in una pagina). Vedi §9–§11. |
 
 ## 2. Procedura per applicare il kit a un altro progetto
 
@@ -99,3 +100,51 @@
 ## 8. Cose che l'utente ha chiesto e apprezza
 
 Grafica **molto professionale**, ordinata e pulita; **animazioni belle ma fluidissime**; tutto **perfetto su telefono e tablet**; app **installabile** con logo; **niente zoom** sul telefono; **niente lampi o scatti**; navigazione **a livelli** (scegli il gruppo → elenco → dettaglio su pagina propria, con percorso in alto); dati privati (prezzi, indirizzi, firme) **mai** nei repository pubblici.
+
+
+## 9. Componenti aggiunti dopo (cartella `extra/`)
+
+Carica **dopo** il kit: `<link rel="stylesheet" href="extra/extra.css?v=1">` e `<script src="extra/kit-extra.js?v=1"></script>`. Esempio vivo di ognuno in `extra/vetrina.html`. Nel progetto completo (cartella `progetto-fischer/` del pacchetto) trovi l'uso reale indicato a destra.
+
+| Componente | Classi / funzione | Uso reale nel progetto Fischer |
+|---|---|---|
+| Mini-grafico con andamento (linea morbida che si disegna, sfumatura, punto finale con onda; rosso = sale, verde = scende, grigio-blu = stabile; scala minima ±4% così pochi centesimi non diventano una montagna) | `.lsp` · `KITX.spark(valori)` + **una volta** `KITX.sparkDefs()` · la riga deve stare in `table.lt tbody tr` (con `--n` per l'ordine di entrata) | `listino.js` → `spark`, `smooth` |
+| Curva morbida per qualsiasi grafico (monotona: non crea picchi finti) | `KITX.smooth(punti)` | grafico grande del prodotto in `listino.js` |
+| Miniatura prodotto (sfondo bianco, scheletro che luccica, dissolvenza all'arrivo) | `.pf` (`.pf.z` = si ingrandisce), dentro `.pdc` accanto al testo | `foto.js` (riempie i segnaposto `data-pf` da solo con un MutationObserver) |
+| Riquadro grande del prodotto | `.pfh`, `.pfh-img`, `.pfh-tx` | `foto.js` → `hero` |
+| Foto a tutto schermo (clic = ingrandisci nel punto, il mouse sposta, Esc chiude) | `.pfx` · `KITX.lightbox(src, {title, cat, sub, link})` | `foto.js` → `open` |
+| Avviso rosso con elenco delle differenze (pallino che pulsa 3 volte) | `.cmp-alert`, `.cmp-ic`, righe tabella `.cmp-bad` | `app.js` → `cmpAlert`, `cmpCard` |
+| Finestra grande a passaggi (testata scura con bagliore, busta animata, schede con bolla) | `.pq-dlg > .pqc`, `.pqc-h`, `.pqc-glow`, `.pqc-ic`, `.pqc-tabs` · `KITX.slider(nav)` | `posta.js` (configuratore mail) |
+| Passaggi con spunta che si disegna e linea di avanzamento | `.pqr`, `.pqr-i(.done/.on)`, `.pqr-fill` · `KITX.stepper(rail, sezioni, contenitore)` | `posta.js` → `spy` |
+| Riquadro di sezione con icona | `.pqs`, `.pqs-ic`, `.pqs-n` (contatore), `.pqs-hint` | `posta.js` |
+| Schede di scelta (modelli) e caselle (elementi) | `.pqm > .pqm-i`, `.pqp > .pqp-i` con `.pq-ck` | `posta.js` |
+| Etichette cliccabili / filtri rapidi | `.pq-chip(.on)` dentro `.pqq` | `posta.js` |
+| Interruttori | `.pq-tg` (input + span + b + small) dentro `.pqo` | `posta.js` |
+| Zona allegati (graffetta che si inclina, verde quando trascini) + file con icona per tipo | `.pqf-z`, `.pqf-l`, `.pqf-f`, `.pqf-x.pdf/.xls/.doc/.img` · `KITX.dropzone(zona, onFiles)` | `posta.js` |
+| Riepilogo con cerchietti e numeri che scorrono | `.pqc-sum`, `.pqc-av`, `.pqc-k` · `KITX.avatars`, `KITX.tween` | `posta.js` |
+| Pulsante principale con stati (rotellina → verde con spunta) e scorciatoia | `.pqc-go` (+ `.pqc-go-i`, `.pqc-go-t`, `.pqc-go-k`) · `KITX.btnState(btn, 'busy'/'done'/'')` | `posta.js` → `scarica` |
+| Anteprima dal vivo computer/telefono | `.pqc-fr` (+ `.tel`), `.pqc-dev` | `posta.js` |
+| Telefono: barra fissa in basso + foglio che sale | `.pqbar`, `.pq-dlg.sheet .pqc-prev` | `posta.js` |
+
+Impaginazione della finestra a passaggi: **3 colonne solo da 1500 px** in su; sotto, passaggi in alto sopra il modulo e anteprima a destra a tutta altezza; sotto 900 px una colonna; sotto 640 px barra fissa e foglio. Su schermi bassi (≤ 820 px) riepilogo compatto, il pulsante resta sempre visibile.
+
+## 10. Mail professionali (file .eml per Outlook)
+
+Riferimento: `progetto-fischer/mail.js` (`bodyHtml`, `eml`, `artFasi`, `artBtn`, `artFoto`) e `posta.js` (`html`).
+- Il file `.eml` con `X-Unsent: 1` si apre in Outlook come **bozza pronta**. Struttura `multipart/mixed` → `multipart/related` (HTML + immagini incorporate `cid:`) + allegati.
+- **Impaginazione solo a tabelle con stili in linea** (larghezza 640 px, `@media` solo come aiuto per i telefoni). Outlook per Windows **ignora** angoli arrotondati, cerchi, margini negativi e blocca le immagini esterne.
+- Per questo: logo, firma, **fasi della spedizione e pulsante** sono **immagini disegnate con `<canvas>` e incorporate** (`cid:`) — si vedono identiche ovunque. Le foto dei prodotti vengono scaricate (CORS) e incorporate anche loro.
+- **Niente forme VML** (in bozza Outlook le seleziona e il link si perde). Il pulsante è `<a href><img></a>`.
+- In una **bozza** Outlook i link si aprono solo con **Ctrl + clic** (chi riceve la mail clicca normalmente): dirlo all'utente.
+- «Mail vuota» = **solo bianco + firma**, niente intestazioni.
+- Firma: letta dal `.msg` di esempio dell'utente (lettore CFB in `mail.js`), salvata solo nei dati privati (mai nel repository).
+
+## 11. Lezioni imparate (evitano errori già fatti)
+
+1. **Nomi di classe unici per ogni nuovo modulo** (es. prefisso `pq`): `.ck`, `.pzs`, `.tg` esistevano già e rompevano l'impaginazione.
+2. Le finestre sopra l'app fanno `stopPropagation` di `click/change/input/drop`: l'app usa attributi `data-*` con gli stessi nomi (`data-pz`, `data-go`, `data-tab`) e reagiva ai clic dentro la finestra.
+3. **Elementi `position: fixed`** (barra in basso, foglio) non funzionano se un antenato ha `transform` o un'animazione di `transform` attiva: sul telefono le entrate usano solo `opacity`.
+4. Un contenitore che deve scorrere dentro una griglia `auto 1fr` vuole `min-height: 0`.
+5. Tre colonne affiancate su un portatile (≈1300 px) sono **troppo strette**: passaggi in alto e due colonne.
+6. Le prove si fanno sempre a 360, 390, 820, 1024, 1324, 1366, 1440 e 1920 px, controllando sbordature ed errori.
+7. Rispondere **sempre in italiano**.

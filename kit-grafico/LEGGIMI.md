@@ -10,9 +10,11 @@ Questa cartella contiene **tutta la grafica** del progetto Fischer (colori, comp
 
 ## Per vederlo
 Apri `demo.html` (meglio da un piccolo server locale, oppure dal link GitHub Pages:
-https://attrezzatidario-web.github.io/fischer-ordini/kit-grafico/demo.html).
+https://attrezzatidario-web.github.io/fischer-ordini/kit-grafico/demo.html,
+e i componenti nuovi: https://attrezzatidario-web.github.io/fischer-ordini/kit-grafico/extra/vetrina.html).
 
 ## Contenuto
 - `GUIDA-KIT-PER-CLAUDE.md` — istruzioni complete per Claude
 - `kit.css` — lo stile · `kit.js` — animazioni e comportamenti · `demo.html` — esempio
+- `extra/` — componenti aggiunti dopo (mini-grafici, foto a tutto schermo, avvisi, finestra a passaggi, interruttori, allegati, pulsante con stati); vetrina: `extra/vetrina.html`
 - `font/` — Inter · `pwa/` — app installabile (manifest, service worker, generatore di icone) · `test/controllo.js` — prova automatica

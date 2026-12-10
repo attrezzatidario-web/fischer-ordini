@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d1714">
+  <title>Kit grafico · componenti aggiunti</title>
+  <link rel="stylesheet" href="../kit.css?v=1">
+  <link rel="stylesheet" href="extra.css?v=1">
+  <style>
+    body { background: #f3efe9; }
+    .vt { max-width: 1180px; margin: 0 auto; padding: 24px 18px 80px; display: grid; gap: 18px; }
+    .vt-h { padding: 26px 28px; border-radius: 24px; color: #fff; background: linear-gradient(115deg, #1d1714 0%, #2a201a 55%, #1b332f 100%); position: relative; overflow: hidden; isolation: isolate; }
+    .vt-h h1 { margin: 4px 0 6px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -.02em; } .vt-h p { margin: 0; color: rgba(255,255,255,.7); }
+    .vt-h small { color: #7fd3c4; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 11px; }
+    .vt-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+    .card h3 { margin: 0 0 4px; } .card > p.muted { margin: 0 0 14px; font-size: 13px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .lt { width: 100%; border-collapse: collapse; } .lt td { padding: 10px 6px; border-top: 1px solid #efe9e1; font-size: 14px; } .lt td small { display: block; color: #8a9098; font-size: 12px; }
+    code { color: #1d1a17; font-size: 12px; background: #f1ede7; padding: 2px 6px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+<div class="vt">
+  <header class="vt-h"><span class="pqc-glow" aria-hidden="true"></span><small>Kit grafico · parte 2</small><h1>Componenti aggiunti dopo</h1><p>Mini-grafici, foto a tutto schermo, avvisi rossi, passaggi, schede di scelta, interruttori, allegati, cerchietti, pulsante con stati. Tutto in <code>extra.css</code> + <code>kit-extra.js</code>.</p></header>
+
+  <div class="vt-g">
+    <section class="card"><h3>Mini-grafici con andamento</h3><p class="muted">KITX.spark(valori) · si disegnano, colore per andamento, scala minima ±4%</p>
+      <div id="defs"></div>
+      <table class="lt"><tbody id="sp"></tbody></table></section>
+
+    <section class="card"><h3>Foto prodotto e foto a tutto schermo</h3><p class="muted">.pf (miniatura) · KITX.lightbox(src, {title}) · clic sulla foto grande per ingrandire</p>
+      <div class="row"><span class="pdc"><span class="pf z on" id="ph1"></span><span><b>Articolo di esempio</b><small>Cod. 000123 · clicca la miniatura</small></span></span></div></section>
+
+    <section class="card"><h3>Avviso rosso</h3><p class="muted">.cmp-alert · per «non coincide», errori da controllare</p>
+      <div class="cmp-alert" role="alert"><div class="cmp-ic">!</div><div><b>Il documento non coincide con l'ordine 1234</b>
+        <ul><li><span class="pdc"><span><b>500 in più</b> Articolo A <em class="cmp-cod">000123</em><small>ordinati 1.000 · in questo documento 1.500</small></span></span></li></ul>
+        <p>Controlla prima di inoltrare.</p></div></div></section>
+
+    <section class="card"><h3>Pulsante con stati</h3><p class="muted">KITX.btnState(btn, 'busy' | 'done' | '')</p>
+      <button type="button" class="pqc-go" id="go"><span class="pqc-go-i"><svg class="dl" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><svg class="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span class="sp"></span></span><span class="pqc-go-t">Scarica il file</span><span class="pqc-go-k">Ctrl ↵</span></button></section>
+
+    <section class="card pqs"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z M4 9h16"/></svg></span>Schede di scelta</h4>
+      <div class="pqm"><button type="button" class="pqm-i on"><i>✎</i><b>Opzione A</b><small>Descrizione breve</small></button><button type="button" class="pqm-i"><i>✉</i><b>Opzione B</b><small>Descrizione breve</small></button><button type="button" class="pqm-i"><i>◷</i><b>Opzione C</b><small>Descrizione breve</small></button></div>
+      <div class="pqp" style="margin-top:12px"><button type="button" class="pqp-i on"><span class="pq-ck"></span><b>Torino</b><small>3 indirizzi</small></button><button type="button" class="pqp-i"><span class="pq-ck"></span><b>Verona</b><small>4 indirizzi</small></button></div>
+      <div class="pqq" style="margin-top:12px"><button type="button" class="pq-chip on">Tutti</button><button type="button" class="pq-chip">Gruppo A <em>5</em></button><button type="button" class="pq-chip">Gruppo B <em>3</em></button></div></section>
+
+    <section class="card pqs"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></span>Interruttori</h4>
+      <div class="pqo"><label class="pq-tg"><input type="checkbox" checked><span></span><b>Grafica professionale</b><small>con logo e impaginazione</small></label><label class="pq-tg"><input type="checkbox"><span></span><b>Nascondi destinatari</b><small>Ccn</small></label></div></section>
+
+    <section class="card pqs"><h4><span class="pqs-ic"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></span>Allegati</h4>
+      <div class="pqf"><label class="pqf-z" id="dz"><input type="file" multiple hidden><span class="pqf-ic"><svg viewBox="0 0 24 24"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></span><span class="pqf-t"><b>Allega file</b><small>Trascinali qui oppure clicca per sceglierli</small></span></label>
+        <div class="pqf-l" id="fl"><div class="pqf-f"><span class="pqf-x pdf">PDF</span><span class="pqf-n"><b>Listino.pdf</b><small>240 KB</small></span><button type="button">✕</button></div><div class="pqf-f"><span class="pqf-x xls">XLSX</span><span class="pqf-n"><b>Fabbisogno.xlsx</b><small>52 KB</small></span><button type="button">✕</button></div></div></div></section>
+
+    <section class="card"><h3>Cerchietti e numeri che scorrono</h3><p class="muted">KITX.avatars(box, nomi) · KITX.tween(el, n)</p>
+      <div class="pqc-sum"><div class="pqc-av" id="av"></div><div class="pqc-k"><small>A</small><b id="n1">0</b><span>indirizzi</span></div><div class="pqc-k"><small>Cc</small><b id="n2">0</b><span>in copia</span></div><div class="pqc-k"><small>Allegati</small><b id="n3">0</b><span>file</span></div></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="add">+ aggiungi</button><button type="button" class="btn sm" id="rm">− togli</button></div></section>
+
+    <section class="card"><h3>Passaggi</h3><p class="muted">.pqr · su schermi sotto 1500 px diventano una barra orizzontale</p>
+      <nav class="pqr" style="position:relative;--p:.5"><i class="pqr-fill"></i>
+        <button type="button" class="pqr-i done"><span class="pqr-d"><b>1</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Modello<small>scelto</small></span></button>
+        <button type="button" class="pqr-i done on"><span class="pqr-d"><b>2</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Destinatari<small>3 scelti</small></span></button>
+        <button type="button" class="pqr-i"><span class="pqr-d"><b>3</b><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="pqr-t">Testo<small>da scrivere</small></span></button></nav></section>
+  </div>
+</div>
+<script src="kit-extra.js?v=1"></script>
+<script>
+  // foto di esempio (un disegno): nei progetti veri è la foto del prodotto
+  const FOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#fff"/><rect x="70" y="175" width="230" height="50" rx="22" fill="#b9bec5"/><g fill="#9aa1a9">' + [0,1,2,3,4,5].map(i => `<rect x="${95+i*32}" y="160" width="10" height="80" rx="4"/>`).join('') + '</g><rect x="300" y="150" width="22" height="100" rx="6" fill="#8a9098"/><circle cx="345" cy="200" r="26" fill="#e2231a"/></svg>');
+  document.getElementById('ph1').innerHTML = `<img class="ld" src="${FOTO}" alt="">`;
+  document.getElementById('ph1').addEventListener('click', () => KITX.lightbox(FOTO, { title: 'Articolo di esempio', cat: 'Categoria', sub: 'Variante · conf. 100 pz' }));
+  document.getElementById('defs').innerHTML = KITX.sparkDefs();
+  const S = [['Prezzo in aumento', [10, 10.2, 10.1, 10.6, 11, 11.4]], ['Prezzo in calo', [8, 7.9, 7.6, 7.7, 7.2, 7]], ['Stabile', [5, 5.01, 4.99, 5, 5.02, 5]], ['Primo valore', [3]]];
+  document.getElementById('sp').innerHTML = S.map(([t, v], i) => `<tr style="--n:${i}"><td><b>${t}</b><small>${v.length} valori</small></td><td style="text-align:right">${KITX.spark(v)}</td></tr>`).join('');
+  const go = document.getElementById('go');
+  go.addEventListener('click', () => { KITX.btnState(go, 'busy', 'Preparo…'); setTimeout(() => KITX.btnState(go, 'done', 'Pronto · è nei download'), 1100); setTimeout(() => KITX.btnState(go, '', 'Scarica il file'), 3400); });
+  const nomi = ['Torino', 'Verona', 'Bologna', 'Pisa', 'Rimini', 'Venezia', 'Pescara', 'Ravenna', 'Corropoli']; let n = 3;
+  const upd = () => { KITX.avatars(document.getElementById('av'), nomi.slice(0, n)); KITX.tween(document.getElementById('n1'), n * 4); KITX.tween(document.getElementById('n2'), Math.min(n, 2)); KITX.tween(document.getElementById('n3'), n > 4 ? 1 : 0); };
+  document.getElementById('add').onclick = () => { n = Math.min(nomi.length, n + 1); upd(); }; document.getElementById('rm').onclick = () => { n = Math.max(0, n - 1); upd(); }; upd();
+  document.querySelectorAll('.pqm-i, .pqp-i, .pq-chip').forEach(b => b.addEventListener('click', () => { if (b.classList.contains('pqm-i')) b.parentNode.querySelectorAll('.pqm-i').forEach(x => x.classList.toggle('on', x === b)); else b.classList.toggle('on'); }));
+  KITX.dropzone(document.getElementById('dz'), files => { document.getElementById('fl').insertAdjacentHTML('beforeend', files.map(f => `<div class="pqf-f"><span class="pqf-x alt">${(f.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase()}</span><span class="pqf-n"><b>${f.name}</b><small>${Math.max(1, Math.round(f.size / 1024))} KB</small></span><button type="button">✕</button></div>`).join('')); });
+  document.getElementById('fl').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.closest('.pqf-f').remove(); });
+</script>
+</body>
+</html>
